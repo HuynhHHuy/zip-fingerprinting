@@ -8,8 +8,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from zip_fingerprint.constants import EXTRA_HEADER_EXTENDED_TS
 from zip_fingerprint.models import CandidateEnvironment
-from zip_fingerprint.observed_rules import CATALOG_OBSERVED, catalog_of
-from zip_fingerprint.rules import FingerprintRule, get_all_rules
+from zip_fingerprint.rules import CATALOG_OBSERVED, FingerprintRule, get_all_rules
 
 
 class AutomatedClassifier:
@@ -105,7 +104,7 @@ class AutomatedClassifier:
         Agreement and disagreement contribute symmetrically about 0.5; the
         range [0.01, 0.99] deliberately never claims high-tier certainty.
         """
-        results = []
+        ranked: List[Tuple[CandidateEnvironment, FingerprintRule]] = []
         for rule in candidates:
             matched = self._high_weight_matches(rule)
             notes = ["Heuristic evidence score; not a calibrated probability."]
@@ -121,26 +120,30 @@ class AutomatedClassifier:
             confidence = round(0.5 + 0.49 * balance / total_weight, 6) if total_weight else 0.5
             if not total_weight:
                 notes.append("No comparable subsidiary evidence; further analysis required.")
-            results.append(
-                CandidateEnvironment(
-                    target_os=rule.target_os,
-                    application=rule.application,
-                    confidence=confidence,
-                    matched_rules=matched,
-                    weight_tier="SUBSIDIARY",
-                    notes=notes,
+            ranked.append(
+                (
+                    CandidateEnvironment(
+                        target_os=rule.target_os,
+                        application=rule.application,
+                        confidence=confidence,
+                        matched_rules=matched,
+                        weight_tier="SUBSIDIARY",
+                        notes=notes,
+                    ),
+                    rule,
                 )
             )
         # On equal scores a paper profile ranks before an observed one; paper-only
         # rule sets keep their previous order.
-        results.sort(
-            key=lambda item: (
-                -item.confidence,
-                catalog_of((item.target_os, item.application)) == CATALOG_OBSERVED,
-                item.target_os,
-                item.application,
+        ranked.sort(
+            key=lambda pair: (
+                -pair[0].confidence,
+                pair[1].catalog == CATALOG_OBSERVED,
+                pair[0].target_os,
+                pair[0].application,
             )
         )
+        results = [candidate for candidate, _ in ranked]
         if len(results) > 1 and results[0].confidence == results[1].confidence:
             for candidate in results:
                 if candidate.confidence == results[0].confidence:
@@ -222,4 +225,17 @@ class AutomatedClassifier:
             value = sub.get(key)
             if isinstance(value, bool) and expected is not None:
                 evidence.append((key, value, expected, weight))
+        # Header fields outside the paper, set only on observed profiles (#42 section 3.1).
+        header = features.get("header_fields", {})
+        if isinstance(header, dict):
+            header_checks: Tuple[Tuple[str, Any, int], ...] = (
+                ("version_made_by", rule.version_made_by, 3),
+                ("directory_extract_version", rule.directory_extract_version, 3),
+                ("deflate_option_flags", rule.deflate_option_flags, 3),
+                ("file_external_attributes_zero", rule.file_external_attributes_zero, 2),
+            )
+            for name, wanted, weight in header_checks:
+                found = header.get(name)
+                if wanted is not None and found is not None:
+                    evidence.append((name, found, wanted, weight))
         return evidence

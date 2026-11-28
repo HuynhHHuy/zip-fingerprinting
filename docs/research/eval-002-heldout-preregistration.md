@@ -199,3 +199,22 @@ phép khi có lỗi vận hành, và lần lỗi phải được ghi lại.
 - Shell `CopyHere` và GUI "Send to" có thể không cho cùng một bố cục. Lần GUI đối chiếu ở
   4.2 dùng để kiểm điều này.
 - Runner macOS là môi trường CI, không phải máy người dùng: UID/GID và locale có thể khác.
+
+## Sửa đổi
+
+### Sửa đổi 1 (#43): làm rõ khi triển khai
+
+Làm ngày 28/11/2026, trước khi có mẫu nào của tập kiểm tra. Không đổi giá trị, trường hay trọng
+số nào ở mục 3, chỉ ghi rõ hai điểm mà mục 3 chưa nói:
+
+1. **Tên nhãn của profile PowerShell** là `PowerShell Compress-Archive`. Đây đúng là tên ứng
+   dụng mà `scripts/generate_ground_truth.py` ghi vào ground truth, nên evaluator so được hai
+   bên. Phần "(.NET)" ở bảng 3.2 chỉ là mô tả.
+2. **Thành phần của catalog "bài báo + tự đo"** (`observed_rules.get_observed_catalog()`):
+   - năm profile Windows của bài báo được **thay** bằng bản bổ sung cùng tên. Bản này giữ
+     nguyên mọi tiêu chí Bảng 6 và thêm các trường của 3.1, nên mỗi môi trường chỉ xuất hiện
+     một lần;
+   - thêm profile PowerShell;
+   - các profile Windows còn lại của bài báo, cùng các profile macOS và Ubuntu, giữ nguyên;
+   - profile Bandizip rewrite của #35 **không** có trong catalog này. Đó là bố cục khi sửa
+     archive, không phải khi tạo, và không nằm trong sáu profile của 3.2.

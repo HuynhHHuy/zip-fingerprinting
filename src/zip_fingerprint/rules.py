@@ -28,6 +28,10 @@ from zip_fingerprint.constants import (
 )
 
 
+CATALOG_PAPER = "paper"        # Um et al. (2021), Tables 6 and 7
+CATALOG_OBSERVED = "observed"  # measured in this project (observed_rules.py)
+
+
 @dataclass(frozen=True)
 class FingerprintRule:
     """Represents an empirical forensic fingerprint profile for a specific OS and application."""
@@ -54,6 +58,14 @@ class FingerprintRule:
     default_uid_gid: Optional[Tuple[int, int]] = None# (501, 20) for macOS, (1000, 1000) for Ubuntu
     is_alphabetical_order: bool = True
     notes: str = ""
+
+    # Header fields that are NOT in Um et al. (2021). Paper rules leave them None (not
+    # scored); only observed profiles set them (observed_rules.py, issue #43).
+    version_made_by: Optional[int] = None            # CDH 16-bit value shared by all entries
+    directory_extract_version: Optional[int] = None  # CDH extract_version of "/" entries
+    deflate_option_flags: Optional[int] = None       # gp_bit_flag & 0x0006 of deflate entries
+    file_external_attributes_zero: Optional[bool] = None  # every file entry has attributes 0
+    catalog: str = "paper"                           # "paper" (Tables 6/7) or "observed"
 
 
 # ==============================================================================

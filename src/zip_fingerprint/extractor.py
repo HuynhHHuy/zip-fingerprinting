@@ -85,6 +85,8 @@ class StructuralFeatureExtractor:
         return {
             "high_weight": high_weight,
             "subsidiary": subsidiary,
+            # Not part of the paper's features, nor of the canonical schema or structural hash.
+            "header_fields": self._extract_header_fields(cdhs),
             "summary": {
                 "file_path": self.archive.file_path,
                 "file_size": self.archive.file_size,
@@ -92,6 +94,30 @@ class StructuralFeatureExtractor:
                 "total_files": total_files,
                 "total_folders": total_folders,
             },
+        }
+
+    @staticmethod
+    def _extract_header_fields(cdhs: List[CentralDirectoryHeaderRecord]) -> Dict[str, Any]:
+        """CDH values used by observed profiles (pre-registration #42, section 3.1).
+
+        ``version_made_by`` is ``"mixed"`` when entries disagree (scored as a conflict).
+        The other values are ``None`` when not applicable or not uniform (not scored).
+        """
+
+        def uniform(values: Set[int]) -> Optional[int]:
+            return next(iter(values)) if len(values) == 1 else None
+
+        made_by = {c.version_made_by for c in cdhs}
+        directories = [c for c in cdhs if c.file_name.endswith("/")]
+        files = [c for c in cdhs if not c.file_name.endswith("/")]
+        deflate = [c for c in cdhs if c.compression_method == 8]
+        return {
+            "version_made_by": uniform(made_by) if len(made_by) <= 1 else "mixed",
+            "directory_extract_version": uniform({c.extract_version for c in directories}),
+            "deflate_option_flags": uniform({c.gp_bit_flag & 0x0006 for c in deflate}),
+            "file_external_attributes_zero": (
+                all(c.external_file_attributes == 0 for c in files) if files else None
+            ),
         }
 
     def _extract_high_weight_features(
