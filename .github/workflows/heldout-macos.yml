@@ -1,0 +1,86 @@
+name: Held-out samples (macOS)
+
+# PH7-EVAL-002/A3 (#44). Manual only: never runs on push or pull request. Run it once, after
+# the observed Windows profiles (#43) are merged and the pre-registration is frozen.
+# The macOS cells of section 4.2 are `zip -r` and `ditto` (out of catalog, reported apart).
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner image label (recorded in the evidence)"
+        required: true
+        default: macos-14
+        type: choice
+        options:
+          - macos-13
+          - macos-14
+          - macos-15
+      confirm_preregistration_frozen:
+        description: "I confirm #43 is merged and the #22 pre-registration is frozen"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  heldout-macos:
+    name: held-out (${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Require the pre-registration freeze
+        if: ${{ !inputs.confirm_preregistration_frozen }}
+        run: |
+          echo "Refusing to generate held-out samples before the pre-registration is frozen."
+          exit 1
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Record environment
+        run: |
+          {
+            echo "runner_label=${{ inputs.runner }}"
+            echo "commit=$GITHUB_SHA"
+            sw_vers
+            uname -a
+            id
+            locale
+            zip -v | head -n 3
+            command -v ditto
+          } | tee heldout-environment.txt
+
+      - name: Generate held-out samples
+        run: |
+          python scripts/generate_heldout.py run \
+            --data-dir "$RUNNER_TEMP/heldout-data" --tool zip --tool ditto
+
+      - name: Bundle with checksums
+        if: ${{ !cancelled() }}
+        run: |
+          python scripts/generate_heldout.py merge \
+            --output "$RUNNER_TEMP/heldout-bundle" "$RUNNER_TEMP/heldout-data"
+          python scripts/generate_heldout.py verify "$RUNNER_TEMP/heldout-bundle"
+          cp heldout-environment.txt "$RUNNER_TEMP/heldout-bundle/"
+
+      - name: Upload evidence bundle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: heldout-macos-${{ github.run_id }}
+          path: ${{ runner.temp }}/heldout-bundle
+          retention-days: 30
+          if-no-files-found: error

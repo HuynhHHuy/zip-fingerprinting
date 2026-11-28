@@ -505,6 +505,16 @@ Từ bản PDF chính thức, kế hoạch triển khai đã được nâng cấ
 - **Đầu ra:** Báo cáo khoa học tái hiện hoàn chỉnh, số liệu đo lường minh bạch.
 - **Tiêu chí nghiệm thu (DoD):** Độ chính xác nhận diện HĐH đạt 100%, độ chính xác nhận diện công cụ nén trên Windows đạt ≥ 90% trên tập mẫu chuẩn.
 - **Trạng thái (25/11/2026):** Evaluator đã chạy nghiệm thu qua CLI `identify` trên hai tập tách riêng. **Kết quả: chưa đạt ngưỡng, DoD khoa học chưa đạt, #22 giữ mở.** Tập generated (3 run native, 18 SHA-256 duy nhất, bytes ở prerelease `evidence-ph7-eval-002-2026-11-25`): OS 18/18 (`insufficient_coverage`, chỉ có Windows), công cụ Windows 1/12 (`not_met`), PowerShell 6/6 bị gán nhầm thành Compressed folder. Tập mẫu tác giả (#17, 17 mẫu, nhãn theo tên file): OS 15/17, công cụ Windows 5/10 (đều `not_met`). Lỗi Windows chủ yếu là đồng hạng 7-Zip/WinRAR/Bandizip; lỗi OS ở macOS. Classifier không bị chỉnh theo kết quả. Xem [báo cáo mục 3](../evaluation/reproduction_report.md#3-đánh-giá-ma-trận-nhầm-lẫn-và-độ-chính-xác-confusion-matrix--ph7-eval-002).
+- **Hạ tầng tập kiểm tra #44 (29/11/2026, nhánh `feat/ph7-eval-002-heldout-infra`):** đã thêm
+  `scripts/prepare_heldout.py` (cây nguồn `heldout/` xác định, Mục 4.1),
+  `scripts/generate_heldout.py` (ma trận Mục 4.2 theo từng OS, quy tắc chạy Mục 4.3, catalogue
+  schema v1, `merge`/`verify` kèm `SHA256SUMS.txt`), workflow thủ công
+  `.github/workflows/heldout-macos.yml` và hai file unit test (31 test pass). **Chưa sinh mẫu
+  held-out nào**, chưa chạy công cụ thật hay workflow trên GitHub; #44 chưa đóng. Không sửa
+  `rules.py`, `classifier.py`, `evaluate_classifier.py`; Mục 3 và 5 của
+  [đăng ký trước](../research/eval-002-heldout-preregistration.md) giữ nguyên. Còn lại: chờ #43
+  (PR #53) merge, mở rộng ánh xạ nhãn của evaluator (#45), rồi sinh mẫu trên Windows, VM
+  Windows 10, VM Ubuntu và macOS.
 
 ---
 

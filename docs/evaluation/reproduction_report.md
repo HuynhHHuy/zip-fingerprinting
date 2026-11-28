@@ -430,6 +430,12 @@ Diễn giải thận trọng:
 2. Bổ sung mẫu native Bandizip, WinZip và Explorer "Compressed folder" (GUI), cùng
    macOS/Ubuntu, để tập generated đủ độ phủ.
 3. Chưa đối chiếu với phân bố PC1/PC2/PC3 ở Hình 9; mẫu tác giả không ghi máy tạo.
+4. **Hạ tầng tập kiểm tra độc lập (29/11/2026, #44):** đã có code sinh cây nguồn `heldout/`,
+   chạy ma trận công cụ theo OS, xuất catalogue schema v1 và gộp/kiểm checksum
+   (`scripts/prepare_heldout.py`, `scripts/generate_heldout.py`, workflow macOS thủ công), kèm
+   31 unit test dùng archiver giả. **Chưa có mẫu held-out nào, chưa có con số nghiệm thu mới.**
+   Cần #43 merge và ánh xạ nhãn Ubuntu/WinZip/Compressed folder/macOS trong evaluator (#45)
+   trước khi sinh mẫu và chạy mỗi catalog đúng một lần.
 
 ---
 
