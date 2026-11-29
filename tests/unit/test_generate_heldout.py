@@ -322,3 +322,148 @@ def test_discover_tools_only_returns_files_of_the_requested_host(monkeypatch):
     assert gen.discover_tools("Linux") == {"zip": PYTHON.resolve()}
     assert "compress" not in gen.discover_tools("Linux")
     assert gen.discover_tools("Darwin") == {"zip": PYTHON.resolve()}
+
+
+# --------------------------------------------------------------------------- manual (GUI) import
+
+
+def manual_archive(path, variant, mutate=False):
+    """Stand-in for an archive an operator made by hand with a GUI tool."""
+    spec = gen._spec(variant, path.parent)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in sorted(spec["expected"].items()):
+            archive.writestr(name, b"tampered" if mutate else data)
+    return path
+
+
+def screenshot(tmp_path, name="shot.png"):
+    path = tmp_path / name
+    path.write_bytes(b"\x89PNG\r\n\x1a\nscreenshot")
+    return path
+
+
+def import_fake(data_dir, archive, shots, **kwargs):
+    options = {"tool_version": "WinZip 29.0 (declared)", "system": "Windows"}
+    options.update(kwargs)
+    return gen.import_manual(data_dir, "winzip", "folder", archive, shots, **options)
+
+
+def test_manual_import_validates_and_records_gui_evidence(tmp_path):
+    archive = manual_archive(tmp_path / "gui.zip", "folder")
+    shot = screenshot(tmp_path)
+    report = import_fake(tmp_path / "data", archive, [shot], note="Add to Zip, default options")
+    assert report["summary"] == {"generated": 1, "skipped": 0, "failed": 0}
+    (sample,) = report["samples"]
+    assert sample["status"] == "generated" and sample["validation"]["passed"] is True
+    assert sample["attempts"] == [{"attempt": 1, "status": "manual", "commands": []}]
+    stored = tmp_path / "data" / sample["path"]
+    assert stored.read_bytes() == archive.read_bytes()
+    assert sample["sha256"] == gen.sha256(stored)
+    assert sample["imported_from"] == {"name": "gui.zip", "sha256": gen.sha256(archive)}
+    tool = report["tools"]["winzip"]
+    assert tool["interaction"] == "GUI (manual)" and tool["version_source"] == "declared"
+    assert tool["version"] == "WinZip 29.0 (declared)" and tool["application"] == "WinZip"
+    (evidence,) = sample["screenshots"]
+    assert evidence["sha256"] == gen.sha256(shot)
+    assert (tmp_path / "data" / evidence["path"]).read_bytes() == shot.read_bytes()
+    assert sample["note"] == "Add to Zip, default options"
+    assert str(tmp_path) not in json.dumps(sample)  # no local paths of the operator's machine
+    catalogue = ev.load_catalogue(tmp_path / "data" / "metadata.json")
+    data, reason = ev.verify_artifact(tmp_path / "data", catalogue["runs"][0]["samples"][0])
+    assert reason is None and data
+
+
+def test_manual_import_keeps_a_failed_archive_as_evidence(tmp_path):
+    archive = manual_archive(tmp_path / "gui.zip", "contents", mutate=True)
+    report = gen.import_manual(
+        tmp_path / "data",
+        "compressed_folder",
+        "contents",
+        archive,
+        [screenshot(tmp_path)],
+        tool_version="Windows 11 (declared)",
+        system="Windows",
+    )
+    (sample,) = report["samples"]
+    assert sample["status"] == "failed" and sample["reason"].startswith("Unexpected")
+    assert "sha256" not in sample
+    assert (tmp_path / "data" / sample["path"]).is_file()
+    assert gen.exit_code(report) == 1
+
+
+def test_manual_import_requires_screenshot_host_matrix_and_known_variant(tmp_path):
+    archive = manual_archive(tmp_path / "gui.zip", "folder")
+    shot = screenshot(tmp_path)
+    with pytest.raises(ValueError, match="screenshot"):
+        import_fake(tmp_path / "a", archive, [])
+    with pytest.raises(ValueError, match="matrix"):
+        import_fake(tmp_path / "b", archive, [shot], system="Linux")
+    with pytest.raises(ValueError, match="variant"):
+        gen.import_manual(
+            tmp_path / "c", "winzip", "other", archive, [shot], tool_version="x", system="Windows"
+        )
+    with pytest.raises(ValueError, match="version"):
+        import_fake(tmp_path / "d", archive, [shot], tool_version=" ")
+    assert not (tmp_path / "a").exists() and not (tmp_path / "b").exists()
+
+
+def test_manual_import_refuses_to_mix_with_another_catalogue(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "metadata.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "runs": [{"run_id": "run-dev", "samples": [], "metadata_path": "x/metadata.json"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    archive = manual_archive(tmp_path / "gui.zip", "folder")
+    with pytest.raises(ValueError, match="mix"):
+        import_fake(data, archive, [screenshot(tmp_path)])
+
+
+def test_manual_import_is_merged_and_verified_with_its_screenshots(tmp_path):
+    archive = manual_archive(tmp_path / "gui.zip", "folder")
+    import_fake(tmp_path / "data", archive, [screenshot(tmp_path)])
+    gen.merge([tmp_path / "data"], tmp_path / "bundle")
+    assert gen.verify(tmp_path / "bundle") == []
+    listed = (tmp_path / "bundle" / "SHA256SUMS.txt").read_text(encoding="utf-8")
+    assert "sample.zip" in listed and "screenshot-1.png" in listed
+
+
+def test_cli_import_subcommand(tmp_path):
+    archive = manual_archive(tmp_path / "gui.zip", "folder")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "import",
+            "--data-dir",
+            str(tmp_path / "data"),
+            "--tool",
+            "winzip",
+            "--variant",
+            "folder",
+            "--archive",
+            str(archive),
+            "--screenshot",
+            str(screenshot(tmp_path)),
+            "--tool-version",
+            "WinZip 29.0 (declared)",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if gen.platform.system() == "Windows":
+        assert result.returncode == 0, result.stderr
+        assert "winzip folder generated" in result.stdout
+    else:  # WinZip is outside the Linux/macOS matrix of section 4.2
+        assert result.returncode == 1 and "matrix" in result.stderr
+    missing = subprocess.run(
+        [sys.executable, str(SCRIPT), "import", "--data-dir", str(tmp_path / "x")],
+        capture_output=True,
+        text=True,
+    )
+    assert missing.returncode == 2

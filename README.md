@@ -252,6 +252,8 @@ xác thực Bandizip native, profile CP949 do archiver tạo, accuracy hoặc BM
 ```powershell
 python scripts/prepare_heldout.py --output <thư mục>
 python scripts/generate_heldout.py run --data-dir <thư mục dữ liệu riêng>
+python scripts/generate_heldout.py import --data-dir <thư mục dữ liệu riêng> --tool winzip `
+  --variant folder --archive <file zip> --screenshot <ảnh> --tool-version "<phiên bản trong About>"
 python scripts/generate_heldout.py merge --output <bundle> <thư mục dữ liệu>...
 python scripts/generate_heldout.py verify <bundle>
 ```
@@ -262,6 +264,21 @@ trên máy theo ma trận trong
 do, và chạy lại tối đa một lần sau lỗi vận hành. Workflow macOS chỉ chạy tay
 (`heldout-macos.yml`). **Chưa sinh mẫu held-out chính thức**: chỉ chạy sau khi #43 merge và
 đăng ký trước đã đóng băng.
+
+Ô chạy bằng GUI (WinZip khi không có `wzzip.exe`, một lần "Send to → Compressed folder", Compress
+của GNOME) được ghi bằng `import`. Checklist cho mỗi biến thể:
+
+1. Tạo cây mới bằng `prepare_heldout.py` ngay trước khi nén.
+2. Mở About của công cụ, ghi đúng phiên bản vào `--tool-version`.
+3. Nén **một lần** với tùy chọn mặc định: `folder` chọn thư mục `heldout`, `contents` chọn năm mục
+   bên trong; chụp màn hình hộp thoại hoặc menu đã dùng.
+4. `import` archive kèm ảnh. Archive được kiểm CRC và nội dung như mẫu chạy bằng script; nếu
+   không khớp thì giữ ở trạng thái `failed`, không nén lại để thay thế.
+
+Catalogue chỉ ghi tên file và SHA-256, không ghi đường dẫn trên máy người chạy. Thử trên Windows 11
+(code page 1252/437): zipfldr từ chối tên tiếng Việt và tiếng Hàn của cây nguồn ("cannot be
+compressed because it includes characters…"), nên ô Compressed folder hiện không sinh được mẫu;
+cách xử lý cần được quyết trong một sửa đổi của bản đăng ký trước.
 
 ### 3.11 Công cụ dòng lệnh CLI (PH7-CLI-001)
 

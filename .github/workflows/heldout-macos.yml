@@ -12,8 +12,8 @@ on:
         required: true
         default: macos-14
         type: choice
+        # macos-13 is retired on GitHub-hosted runners.
         options:
-          - macos-13
           - macos-14
           - macos-15
       confirm_preregistration_frozen:
@@ -73,8 +73,11 @@ jobs:
         run: |
           python scripts/generate_heldout.py merge \
             --output "$RUNNER_TEMP/heldout-bundle" "$RUNNER_TEMP/heldout-data"
-          python scripts/generate_heldout.py verify "$RUNNER_TEMP/heldout-bundle"
+          # The environment record joins the bundle before verification, so SHA256SUMS.txt
+          # covers it too.
           cp heldout-environment.txt "$RUNNER_TEMP/heldout-bundle/"
+          (cd "$RUNNER_TEMP/heldout-bundle" && shasum -a 256 heldout-environment.txt >> SHA256SUMS.txt)
+          python scripts/generate_heldout.py verify "$RUNNER_TEMP/heldout-bundle"
 
       - name: Upload evidence bundle
         if: ${{ !cancelled() }}

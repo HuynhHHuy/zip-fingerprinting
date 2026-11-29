@@ -8,6 +8,8 @@ import, and ``--data-dir`` is required so the dev-set catalogue in ``data/`` is 
 Subcommands::
 
     run     --data-dir D [--tool T]... [--variant V]... [--executable TOOL=PATH]...
+    import  --data-dir D --tool T --variant V --archive ZIP --screenshot PNG... --tool-version S
+                                     record one archive made by hand with a GUI tool
     merge   --output OUT SRC...      combine runs from several machines, write SHA256SUMS.txt
     verify  DIR                      recheck SHA256SUMS.txt and catalogue hashes
 
@@ -33,7 +35,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import unicodedata
 import zipfile
 import zlib
@@ -587,29 +589,8 @@ def generate(
     ):
         raise ValueError("Unknown or empty tool/variant selection")
     data_dir = Path(os.path.abspath(data_dir))
-    catalogue_path = data_dir / "metadata.json"
-    output = data_dir / SET_NAME
-    _check_path(data_dir, True)
-    _check_path(output, True)
-    _check_path(catalogue_path, False)
-    catalogue = _catalogue(catalogue_path)
-    if any(run.get("set") != SET_NAME for run in catalogue["runs"]):
-        raise ValueError("Refusing to mix held-out runs with another catalogue")
-    output.mkdir(parents=True, exist_ok=True)
-    run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=output))
-    environment = _environment()
-    report: Dict[str, Any] = {
-        "schema_version": 1,
-        "set": SET_NAME,
-        "preregistration": PREREGISTRATION,
-        "run_id": run_dir.name,
-        "created_utc": datetime.now(timezone.utc).isoformat(),
-        "environment": environment,
-        "metadata_path": (run_dir / "metadata.json").relative_to(data_dir).as_posix(),
-        "tools": {},
-        "samples": [],
-        "limitations": LIMITATIONS,
-    }
+    catalogue, run_dir, report = _open_run(data_dir)
+    environment = report["environment"]
     for tool in selected:
         path = tools.get(tool)
         info = _tool_info(tool, path, system) if path else None
@@ -641,14 +622,143 @@ def generate(
                     environment["legacy_encoding"],
                 )
             record["finished_utc"] = datetime.now(timezone.utc).isoformat()
+    return _close_run(data_dir, catalogue, run_dir, report)
+
+
+def _open_run(data_dir: Path) -> Tuple[Dict[str, Any], Path, Dict[str, Any]]:
+    """Load a held-out-only catalogue and start a new run directory with its report."""
+    catalogue_path = data_dir / "metadata.json"
+    output = data_dir / SET_NAME
+    _check_path(data_dir, True)
+    _check_path(output, True)
+    _check_path(catalogue_path, False)
+    catalogue = _catalogue(catalogue_path)
+    if any(run.get("set") != SET_NAME for run in catalogue["runs"]):
+        raise ValueError("Refusing to mix held-out runs with another catalogue")
+    output.mkdir(parents=True, exist_ok=True)
+    run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=output))
+    report: Dict[str, Any] = {
+        "schema_version": 1,
+        "set": SET_NAME,
+        "preregistration": PREREGISTRATION,
+        "run_id": run_dir.name,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "environment": _environment(),
+        "metadata_path": (run_dir / "metadata.json").relative_to(data_dir).as_posix(),
+        "tools": {},
+        "samples": [],
+        "limitations": LIMITATIONS,
+    }
+    return catalogue, run_dir, report
+
+
+def _close_run(
+    data_dir: Path, catalogue: Dict[str, Any], run_dir: Path, report: Dict[str, Any]
+) -> Dict[str, Any]:
     report["summary"] = {
         state: sum(row["status"] == state for row in report["samples"])
         for state in ("generated", "skipped", "failed")
     }
     _atomic_json(run_dir / "metadata.json", report)
     catalogue["runs"].append(report)
-    _atomic_json(catalogue_path, catalogue)
+    _atomic_json(data_dir / "metadata.json", catalogue)
     return report
+
+
+def import_manual(
+    data_dir: Path,
+    tool: str,
+    variant: str,
+    archive: Path,
+    screenshots: Sequence[Path],
+    tool_version: str,
+    executable: Optional[Path] = None,
+    note: Optional[str] = None,
+    system: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Record one archive an operator made by hand with a GUI tool (section 4.2).
+
+    Used where the matrix allows a GUI run: WinZip without a CLI, the one "Send to ->
+    Compressed folder" comparison and GNOME Files Compress. The operator first builds the tree
+    with ``prepare_heldout.py``, archives it once with the tool, then imports the result with
+    at least one screenshot of the dialog. The archive is validated exactly like a scripted
+    sample; a failed archive is kept as evidence and is not re-imported (section 4.3).
+    Only file names, never the operator's local paths, enter the catalogue.
+    """
+    system = system or platform.system()
+    if tool not in APPLICATIONS or tool not in HOST_TOOLS.get(system, ()):
+        raise ValueError(f"Tool {tool!r} is not part of the {system} matrix of section 4.2")
+    if variant not in VARIANTS:
+        raise ValueError(f"Unknown variant {variant!r}")
+    if not tool_version or not tool_version.strip():
+        raise ValueError("A tool version read from the GUI (About dialog) is required")
+    if not screenshots:
+        raise ValueError("At least one screenshot of the GUI run is required")
+    archive = Path(archive)
+    for path in (archive, *screenshots, *([executable] if executable else [])):
+        if not Path(path).is_file():
+            raise ValueError(f"Not a file: {Path(path).name}")
+    data_dir = Path(os.path.abspath(data_dir))
+    catalogue, run_dir, report = _open_run(data_dir)
+    info: Dict[str, Any] = {
+        "id": tool,
+        "application": APPLICATIONS[tool],
+        "interaction": "GUI (manual)",
+        "version": tool_version.strip(),
+        "version_source": "declared",
+        "commands": [],
+    }
+    if executable is not None:
+        info["executable_name"] = Path(executable).name
+        info["executable_sha256"] = sha256(Path(executable))
+    report["tools"][tool] = info
+    sample_dir = run_dir / f"{tool}-{variant}"
+    sample_dir.mkdir()
+    stored = sample_dir / "sample.zip"
+    shutil.copyfile(archive, stored)
+    evidence = []
+    for number, shot in enumerate(screenshots, start=1):
+        target = sample_dir / f"screenshot-{number}{Path(shot).suffix.lower()}"
+        shutil.copyfile(shot, target)
+        evidence.append(
+            {
+                "path": target.relative_to(data_dir).as_posix(),
+                "name": Path(shot).name,
+                "sha256": sha256(target),
+            }
+        )
+    record: Dict[str, Any] = {
+        "sample_id": f"{run_dir.name}_{tool}_{variant}",
+        "tool_id": tool,
+        "variant": variant,
+        "tool": info,
+        "path": stored.relative_to(data_dir).as_posix(),
+        "imported_from": {"name": archive.name, "sha256": sha256(archive)},
+        "screenshots": evidence,
+        "attempts": [{"attempt": 1, "status": "manual", "commands": []}],
+        "commands": [],
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    if note:
+        record["note"] = note
+    report["samples"].append(record)
+    spec = _spec(variant, run_dir)
+    try:
+        record["validation"] = validate_archive(
+            stored, spec["expected"], spec["directories"], report["environment"]["legacy_encoding"]
+        )
+        record.update(status="generated", sha256=sha256(stored), size_bytes=stored.stat().st_size)
+    except (
+        OSError,
+        ValueError,
+        zipfile.BadZipFile,
+        zlib.error,
+        EOFError,
+        NotImplementedError,
+    ) as exc:
+        record.update(status="failed", reason=str(exc))
+    record["finished_utc"] = datetime.now(timezone.utc).isoformat()
+    return _close_run(data_dir, catalogue, run_dir, report)
 
 
 def exit_code(report: Dict[str, Any]) -> int:
@@ -770,6 +880,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     run.add_argument("--tool", choices=list(APPLICATIONS), action="append")
     run.add_argument("--variant", choices=VARIANTS, action="append")
     run.add_argument("--executable", action="append", default=[], metavar="TOOL=PATH")
+    manual = commands.add_parser("import", help="record one archive made by hand with a GUI")
+    manual.add_argument("--data-dir", type=Path, required=True)
+    manual.add_argument("--tool", choices=list(APPLICATIONS), required=True)
+    manual.add_argument("--variant", choices=VARIANTS, required=True)
+    manual.add_argument("--archive", type=Path, required=True)
+    manual.add_argument("--screenshot", type=Path, action="append", required=True)
+    manual.add_argument("--tool-version", required=True, help="as shown in the About dialog")
+    manual.add_argument("--executable", type=Path, help="GUI executable, hashed only")
+    manual.add_argument("--note", help="what was clicked, e.g. 'Add to Zip, default options'")
     combine = commands.add_parser("merge", help="combine runs and write SHA256SUMS.txt")
     combine.add_argument("--output", type=Path, required=True)
     combine.add_argument("sources", type=Path, nargs="+")
@@ -784,6 +903,21 @@ def main(argv: Optional[List[str]] = None) -> int:
             for sample in report["samples"]:
                 print(sample["tool_id"], sample["variant"], sample["status"])
             print("Summary:", json.dumps(report["summary"]))
+            print("Metadata:", ascii(str(args.data_dir / report["metadata_path"])))
+            return exit_code(report)
+        if args.command == "import":
+            report = import_manual(
+                args.data_dir,
+                args.tool,
+                args.variant,
+                args.archive,
+                args.screenshot,
+                args.tool_version,
+                executable=args.executable,
+                note=args.note,
+            )
+            (sample,) = report["samples"]
+            print(sample["tool_id"], sample["variant"], sample["status"], sample.get("reason", ""))
             print("Metadata:", ascii(str(args.data_dir / report["metadata_path"])))
             return exit_code(report)
         if args.command == "merge":
