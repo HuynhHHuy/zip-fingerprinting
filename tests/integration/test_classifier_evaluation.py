@@ -524,3 +524,104 @@ def test_main_records_cli_predictor(tmp_path):
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["reproduction"]["predictor"].startswith("cli:")
     assert report["samples"][0]["outcome"] != "ERROR"
+
+
+# --------------------------------------------------------------------------- observed catalog (#43)
+
+
+def _ps_sample(data_dir, payload):
+    record = sample(data_dir, "run-o", "ps", "powershell", payload)
+    record["tool"] = {"application": "PowerShell Compress-Archive", "version": "1.0"}
+    return record
+
+
+def test_observed_predictors_use_the_observed_catalog(tmp_path):
+    from zip_fingerprint.classifier import AutomatedClassifier
+    from zip_fingerprint.extractor import StructuralFeatureExtractor
+    from zip_fingerprint.observed_rules import get_observed_catalog
+    from zip_fingerprint.parser import ZipBinaryParser
+
+    archive = tmp_path / "a.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("set1/a.txt", b"payload")
+    payload = archive.read_bytes()
+    with ZipBinaryParser(payload) as parser:
+        features = StructuralFeatureExtractor(parser.parse()).extract()
+    expected = [
+        {
+            "target_os": c.target_os,
+            "application": c.application,
+            "confidence": c.confidence,
+            "weight_tier": c.weight_tier,
+            "matched_rules": c.matched_rules,
+            "notes": c.notes,
+        }
+        for c in AutomatedClassifier(rules=get_observed_catalog()).classify(features)
+    ]
+    api, _ = ev.make_predictor("api", observed_profiles=True)
+    cli, description = ev.make_predictor("cli", observed_profiles=True)
+    assert api(payload) == expected
+    assert cli(payload) == expected
+    assert "--observed-profiles" in description
+    assert ev.make_predictor("api", observed_profiles=False)[0](payload) == ev.default_predictor(
+        payload
+    )
+
+
+def test_observed_only_label_is_scored_apart_from_the_paper_denominator(tmp_path):
+    d = tmp_path
+    samples = [sample(d, "run-o", "rar", "winrar", b"R"), _ps_sample(d, b"P")]
+    catalogue = ev.load_catalogue(write_catalogue(d, [run("run-o", samples)]))
+    predictor = stub(
+        {
+            b"R": [cand("Windows", "WinRAR", 0.9, "SUBSIDIARY")],
+            b"P": [cand("Windows", "PowerShell Compress-Archive", 0.9, "SUBSIDIARY")],
+        }
+    )
+    observed = ev.observed_only_labels()
+    assert observed == ["Windows/PowerShell Compress-Archive"]
+    rows = {
+        r.tool_id: r for r in ev.evaluate_samples(catalogue, d, predictor, observed_labels=observed)
+    }
+    assert rows["powershell"].truth.in_catalog is False
+    assert rows["powershell"].outcome == "observed_profile_correct"
+    block = ev.metric_block(list(rows.values()), ev.catalog_labels(), observed_labels=observed)
+    assert block["classification"]["windows_tool_accuracy"]["denominator"] == 1
+    assert block["observed_extension"]["Windows/PowerShell Compress-Archive"] == {
+        "numerator": 1,
+        "denominator": 1,
+        "value": 1.0,
+    }
+    # Without the observed catalog the same prediction stays a false attribution.
+    plain = {r.tool_id: r for r in ev.evaluate_samples(catalogue, d, predictor)}
+    assert plain["powershell"].outcome == "false_attribution"
+    assert "observed_extension" not in ev.metric_block(list(plain.values()), ev.catalog_labels())
+
+
+def test_main_records_the_catalog_only_when_observed(tmp_path):
+    archive = tmp_path / "ground_truth/run-x/s/sample.zip"
+    archive.parent.mkdir(parents=True)
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("set1/a.txt", b"payload")
+    write_catalogue(
+        tmp_path, [run("run-x", [sample(tmp_path, "run-x", "s", "7zip", archive.read_bytes())])]
+    )
+    plain, observed = tmp_path / "plain.json", tmp_path / "observed.json"
+    assert ev.main(["--data-dir", str(tmp_path), "--output", str(plain)]) == 0
+    assert (
+        ev.main(["--data-dir", str(tmp_path), "--output", str(observed), "--observed-profiles"])
+        == 0
+    )
+    plain_report = json.loads(plain.read_text(encoding="utf-8"))
+    observed_report = json.loads(observed.read_text(encoding="utf-8"))
+    assert "catalog" not in plain_report
+    assert "observed_extension" not in plain_report["metrics"]["unique_sha256"]
+    assert observed_report["catalog"]["name"] == "paper+observed"
+    assert observed_report["catalog"]["observed_only_labels"] == [
+        "Windows/PowerShell Compress-Archive"
+    ]
+    assert observed_report["catalog"]["preregistration"].endswith(
+        "eval-002-heldout-preregistration.md"
+    )
+    assert "observed_rules.py" in observed_report["reproduction"]["classifier_sources_sha256"]
+    assert "observed_extension" in observed_report["metrics"]["unique_sha256"]

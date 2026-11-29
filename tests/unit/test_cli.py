@@ -1015,3 +1015,29 @@ def test_cli_provenance_duplicate_names_in_baseline_is_error(
     duplicate.write_bytes(build_zip([win_7zip("keep.txt"), win_7zip("keep.txt")]))
     assert main(["provenance", str(after), "--baseline", str(duplicate)]) == 1
     assert "Duplicate entry names" in capsys.readouterr().err
+
+
+def test_cli_identify_observed_profiles_flag(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``identify --observed-profiles`` uses the pre-registered catalog of #22 (#43)."""
+    from tests.unit.test_observed_windows_profiles import TOOLS, build_archive
+
+    zip_file = tmp_path / "winrar.zip"
+    zip_file.write_bytes(build_archive(TOOLS["WinRAR"]))
+
+    assert main(["identify", str(zip_file)]) == 0
+    plain = json.loads(capsys.readouterr().out)
+    assert "catalogs_used" not in plain
+    best = max(c["confidence"] for c in plain["candidates"])
+    assert len([c for c in plain["candidates"] if c["confidence"] == best]) > 1
+
+    assert main(["identify", str(zip_file), "--observed-profiles"]) == 0
+    observed = json.loads(capsys.readouterr().out)
+    assert observed["catalogs_used"] == ["paper", "observed"]
+    best = max(c["confidence"] for c in observed["candidates"])
+    tops = [c["application"] for c in observed["candidates"] if c["confidence"] == best]
+    assert tops == ["WinRAR"]
+
+    assert main(["identify", str(zip_file), "--observed-profiles", "--format", "text"]) == 0
+    assert "Catalogs Used: paper, observed" in capsys.readouterr().out

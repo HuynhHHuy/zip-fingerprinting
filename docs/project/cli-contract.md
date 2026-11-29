@@ -88,11 +88,23 @@ Nhận diện hệ điều hành và công cụ nén nguồn gốc dựa trên b
 
 * **Cú pháp:**
   ```bash
-  zip-fingerprint identify <zip_path> [--format {json,text}] [--output <file_path>]
+  zip-fingerprint identify <zip_path> [--format {json,text}] [--observed-profiles] [--output <file_path>]
   ```
 * **Tham số:**
   - `<zip_path>` *(bắt buộc)*: Đường dẫn đến tệp ZIP cần phân loại.
   - `--format {json, text}` *(tùy chọn, mặc định `json`)*: Định dạng xuất kết quả.
+  - `--observed-profiles` *(tùy chọn, #43)*: dùng catalog "bài báo + tự đo" của #22
+    (`observed_rules.get_observed_catalog()`), thay cho catalog bài báo mặc định.
+    - Mỗi profile Windows của bài báo được thay bằng bản bổ sung: giữ nguyên mọi tiêu chí
+      Bảng 6, và chấm thêm bốn trường header không có trong bài báo:
+      `version_made_by`, `directory_extract_version`, `deflate_option_flags`,
+      `file_external_attributes_zero`.
+    - Có thêm profile `PowerShell Compress-Archive`.
+    - Giá trị và trọng số lấy từ bản đăng ký trước
+      [`eval-002-heldout-preregistration.md`](../research/eval-002-heldout-preregistration.md).
+    - JSON có thêm `"catalogs_used": ["paper", "observed"]`, text có thêm dòng
+      `Catalogs Used: paper, observed`.
+    - Không bật cờ thì output giữ nguyên như trước.
   - `-o, --output <file_path>` *(tùy chọn)*: Đường dẫn tệp ghi kết quả.
 * **Quy tắc bảo toàn ứng viên đồng hạng (Tie-Preservation):**
   - Khi có nhiều môi trường có cùng điểm bằng chứng (ví dụ Windows 7-Zip và Bandizip với tên ASCII), **toàn bộ ứng viên phải được giữ nguyên trong mảng `candidates`**, tuyệt đối không chọn tùy tiện hoặc giả định xác suất.

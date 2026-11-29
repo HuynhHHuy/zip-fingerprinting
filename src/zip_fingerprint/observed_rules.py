@@ -2,20 +2,44 @@
 
 These profiles are **not** data from Um et al. (2021): ``rules.py`` keeps the paper's
 Tables 6 and 7 verbatim. Each profile here records the run and evidence it was measured
-from. They are used only when a caller asks for them (``ProvenanceTracker(rules=...)``
-or ``provenance --observed-profiles``); default classification and tracking ignore them.
+from. They are used only when a caller asks for them; default classification and tracking
+ignore them.
 
-Evidence: docs/evaluation/sw2-screening-2026-11-26.md (issue #35).
+Two groups:
+
+- ``OBSERVED_PROFILES`` (``get_observed_rules()``): layouts the paper has no profile for,
+  used by ``provenance --observed-profiles`` (issue #35,
+  docs/evaluation/sw2-screening-2026-11-26.md).
+- ``WINDOWS_CREATION_PROFILES``: the paper's Windows profiles refined with header fields
+  outside Table 6, plus PowerShell ``Compress-Archive``. Frozen in the pre-registration
+  docs/research/eval-002-heldout-preregistration.md (issues #42, #43) before any held-out
+  sample existed. ``get_observed_catalog()`` is the "paper + observed" catalog of #22.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, List, Tuple
 
 from zip_fingerprint.constants import EXTRA_HEADER_UNICODE_PATH, HostOS
-from zip_fingerprint.rules import FingerprintRule
+from zip_fingerprint.rules import (
+    CATALOG_OBSERVED,
+    CATALOG_PAPER,
+    RULES_TABLE_WINDOWS,
+    FingerprintRule,
+    get_all_rules,
+)
 
-CATALOG_PAPER = "paper"
-CATALOG_OBSERVED = "observed"
+__all__ = [
+    "CATALOG_OBSERVED",
+    "CATALOG_PAPER",
+    "ObservedProfile",
+    "BANDIZIP_REWRITE",
+    "OBSERVED_PROFILES",
+    "POWERSHELL_APPLICATION",
+    "WINDOWS_CREATION_PROFILES",
+    "get_observed_rules",
+    "get_observed_catalog",
+    "catalog_of",
+]
 
 
 @dataclass(frozen=True)
@@ -40,6 +64,7 @@ BANDIZIP_REWRITE = ObservedProfile(
         local_extra_ids_unicode=(EXTRA_HEADER_UNICODE_PATH,),
         central_extra_ids_unicode=(EXTRA_HEADER_UNICODE_PATH,),
         notes="Observed natively; not part of Um et al. (2021).",
+        catalog=CATALOG_OBSERVED,
     ),
     source={
         "run": "run-sw2-_kiollnq",
@@ -59,13 +84,98 @@ BANDIZIP_REWRITE = ObservedProfile(
 
 OBSERVED_PROFILES: Tuple[ObservedProfile, ...] = (BANDIZIP_REWRITE,)
 
+# --------------------------------------------------------------------------- #22 / #43
+PREREGISTRATION = "docs/research/eval-002-heldout-preregistration.md"
+# Same application name the ground-truth generator records for this tool.
+POWERSHELL_APPLICATION = "PowerShell Compress-Archive"
+
+_DEVELOPMENT_SET = (
+    "run-xzp9n65j, run-49gonnjf, run-xvkrpl03 (evidence-ph7-eval-002-2026-11-25) "
+    "and author samples set1-set4 (#17)"
+)
+
+
+def _refine(
+    application: str,
+    version_made_by: int,
+    directory_extract_version: int,
+    deflate_option_flags: int,
+    measured_on: str,
+) -> ObservedProfile:
+    paper = RULES_TABLE_WINDOWS[application]
+    rule = replace(
+        paper,
+        version_made_by=version_made_by,
+        directory_extract_version=directory_extract_version,
+        deflate_option_flags=deflate_option_flags,
+        file_external_attributes_zero=False,
+        catalog=CATALOG_OBSERVED,
+        notes=(
+            f"{paper.notes} | Observed header fields (not Um et al. 2021), "
+            f"see {PREREGISTRATION}."
+        ),
+    )
+    return ObservedProfile(
+        rule=rule,
+        source={"preregistration": PREREGISTRATION, "measured_on": measured_on},
+    )
+
+
+WINDOWS_CREATION_PROFILES: Tuple[ObservedProfile, ...] = (
+    _refine("7-Zip", 63, 20, 0, _DEVELOPMENT_SET),
+    _refine("WinRAR", 31, 10, 0, _DEVELOPMENT_SET),
+    _refine("Bandizip", 20, 20, 0, "author samples set1-set2 (#17)"),
+    _refine("WinZip", 20, 10, 2, "author samples set1-set2 (#17)"),
+    _refine("Compressed folder", 20, 20, 0, "author samples set1-set2 (#17)"),
+    ObservedProfile(
+        rule=FingerprintRule(
+            target_os="Windows",
+            application=POWERSHELL_APPLICATION,
+            host_os_code=HostOS.MSDOS_WINDOWS,
+            data_descriptor_required=False,
+            local_extra_ids=(),
+            central_extra_ids=(),
+            version_made_by=20,
+            directory_extract_version=20,
+            deflate_option_flags=0,
+            file_external_attributes_zero=True,
+            notes=(
+                ".NET ZipArchive via Compress-Archive: no extra fields, file attributes 0; "
+                "Archive module 1.2.7 writes empty folders only, 1.0.1.0 no folders. "
+                f"Observed, not Um et al. (2021), see {PREREGISTRATION}."
+            ),
+            catalog=CATALOG_OBSERVED,
+        ),
+        source={
+            "preregistration": PREREGISTRATION,
+            "measured_on": "run-xzp9n65j, run-49gonnjf, run-xvkrpl03",
+        },
+    ),
+)
+
 
 def get_observed_rules() -> List[FingerprintRule]:
-    """Return the observed rules, separate from ``rules.get_all_rules()``."""
+    """Return the layouts the paper has no profile for (used by ``provenance``)."""
     return [profile.rule for profile in OBSERVED_PROFILES]
 
 
+def get_observed_catalog() -> List[FingerprintRule]:
+    """Return the "paper + observed" catalog of #22.
+
+    Each Windows paper rule is replaced by its refined copy, which keeps every paper
+    criterion and adds the observed header fields; the other paper rules are unchanged.
+    PowerShell is appended. Exactly the six profiles of the pre-registration (section 3.2)
+    are added: the ``OBSERVED_PROFILES`` modification layouts are not creation profiles.
+    """
+    refined = {(p.rule.target_os, p.rule.application): p.rule for p in WINDOWS_CREATION_PROFILES}
+    catalog = [refined.pop((r.target_os, r.application), r) for r in get_all_rules()]
+    return catalog + list(refined.values())
+
+
 def catalog_of(environment: Tuple[str, str]) -> str:
-    """Name the catalog an environment comes from: ``"observed"`` or ``"paper"``."""
+    """Name the catalog of an ``OBSERVED_PROFILES`` environment: ``"observed"`` or ``"paper"``.
+
+    Refined Windows profiles share their paper rule's name, so use ``rule.catalog`` for them.
+    """
     observed = {(rule.target_os, rule.application) for rule in get_observed_rules()}
     return CATALOG_OBSERVED if tuple(environment) in observed else CATALOG_PAPER

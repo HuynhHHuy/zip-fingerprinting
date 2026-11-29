@@ -15,7 +15,7 @@ from zip_fingerprint.exceptions import ZipFingerprintError
 from zip_fingerprint.extractor import StructuralFeatureExtractor
 from zip_fingerprint.hasher import build_canonical_fingerprint
 from zip_fingerprint.parser import ZipBinaryParser
-from zip_fingerprint.observed_rules import get_observed_rules
+from zip_fingerprint.observed_rules import get_observed_catalog, get_observed_rules
 from zip_fingerprint.provenance import ProvenanceTracker
 from zip_fingerprint.rules import get_all_rules
 
@@ -119,7 +119,10 @@ def handle_identify(args: argparse.Namespace) -> int:
         features = extractor.extract()
         canonical_fp = build_canonical_fingerprint(features, sha256_content=content_hash)
 
-        classifier = AutomatedClassifier()
+        observed_profiles = bool(getattr(args, "observed_profiles", False))
+        classifier = AutomatedClassifier(
+            rules=get_observed_catalog() if observed_profiles else None
+        )
         candidates = classifier.classify(features)
     except (ZipFingerprintError, OSError) as e:
         sys.stderr.write(f"Error analyzing ZIP file: {e}\n")
@@ -136,6 +139,8 @@ def handle_identify(args: argparse.Namespace) -> int:
             f"Archive SHA-256: {content_hash}",
             f"Total Candidates: {len(candidates)}",
         ]
+        if observed_profiles:
+            lines.append("Catalogs Used: paper, observed")
         if not candidates:
             lines.append("No compatible environment found in catalog (unknown or mixed structure).")
         else:
@@ -170,6 +175,8 @@ def handle_identify(args: argparse.Namespace) -> int:
                 for c in candidates
             ],
         }
+        if observed_profiles:
+            result_payload["catalogs_used"] = ["paper", "observed"]
         rendered_output = json.dumps(result_payload, indent=2, ensure_ascii=True) + "\n"
 
     return _write_output(zip_path, getattr(args, "output", None), rendered_output)
@@ -439,6 +446,11 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["json", "text"],
         default="json",
         help="Output format (default: json)",
+    )
+    id_parser.add_argument(
+        "--observed-profiles",
+        action="store_true",
+        help="Use the paper catalog refined with this project's observed Windows profiles (#22)",
     )
     id_parser.add_argument("--output", "-o", type=str, help="Path to write output")
 
