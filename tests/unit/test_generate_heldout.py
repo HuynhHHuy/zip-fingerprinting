@@ -467,3 +467,78 @@ def test_cli_import_subcommand(tmp_path):
         text=True,
     )
     assert missing.returncode == 2
+
+
+# ------------------------------------------- amendment 2.2 (Compressed folder, ASCII tree, #44)
+VIETNAMESE = unicodedata.normalize("NFC", "ghi-chú-tiếng-Việt.txt")
+KOREAN = unicodedata.normalize("NFC", "문서.txt")
+
+
+@pytest.fixture
+def fake_shell(monkeypatch):
+    monkeypatch.setitem(gen.ADAPTERS, "compressed_folder", fake_adapter)
+    monkeypatch.setattr(gen, "_tool_info", fake_info)
+    monkeypatch.setattr(gen, "_oem_code_page", lambda: 437)
+
+
+def run_shell(data_dir, **kwargs):
+    return gen.generate(
+        data_dir, {"compressed_folder": PYTHON}, ["compressed_folder"], system="Windows", **kwargs
+    )
+
+
+def test_zipfldr_precheck_uses_the_oem_code_page():
+    names = ["heldout/report-2026.txt", "heldout/" + VIETNAMESE, KOREAN, "ú.txt"]
+    assert gen.zipfldr_rejected_names(names, 437) == ["heldout/" + VIETNAMESE, KOREAN]
+    assert gen.zipfldr_rejected_names(names, 65001) == []
+    assert gen.zipfldr_rejected_names(names, None) == []
+
+
+def test_compressed_folder_uses_the_ascii_only_tree(tmp_path, fake_shell):
+    report = run_shell(tmp_path)
+    assert report["summary"] == {"generated": 2, "skipped": 0, "failed": 0}
+    for sample in report["samples"]:
+        assert sample["source_tree"] == "ascii_only"
+        names = {row["name"] for row in sample["validation"]["files"]}
+        assert names and all(name.isascii() for name in names)
+    precheck = report["zipfldr_precheck"]
+    assert precheck["oem_code_page"] == 437 and precheck["tree_used"] == "ascii_only"
+    assert precheck["full_tree_rejected_names"] == sorted(
+        ["heldout/" + VIETNAMESE, "heldout/" + KOREAN]
+    )
+
+
+def test_other_tools_keep_the_full_tree(tmp_path, fake_zip):
+    report = run_fake(tmp_path, variants=["folder"])
+    (sample,) = report["samples"]
+    assert sample["source_tree"] == "full"
+    assert "heldout/" + VIETNAMESE in {row["name"] for row in sample["validation"]["files"]}
+    assert "zipfldr_precheck" not in report
+
+
+def test_precheck_failure_never_calls_zipfldr_and_is_not_retried(tmp_path, fake_shell, monkeypatch):
+    monkeypatch.setattr(gen, "ASCII_ONLY_TOOLS", frozenset())  # pretend the full tree is used
+    report = run_shell(tmp_path, variants=["contents"])
+    (sample,) = report["samples"]
+    assert sample["status"] == "failed" and sample["attempts"] == []
+    assert "OEM code page 437" in sample["reason"] and VIETNAMESE in sample["reason"]
+    assert not (tmp_path / sample["path"]).exists()
+
+
+def test_manual_compressed_folder_import_validates_against_the_ascii_tree(tmp_path):
+    archive = tmp_path / "sendto.zip"
+    spec = gen._spec("folder", tmp_path, ascii_only=True)
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, data in sorted(spec["expected"].items()):
+            zf.writestr(name, data)
+    report = gen.import_manual(
+        tmp_path / "data",
+        "compressed_folder",
+        "folder",
+        archive,
+        [screenshot(tmp_path)],
+        tool_version="Windows 11 (declared)",
+        system="Windows",
+    )
+    (sample,) = report["samples"]
+    assert sample["status"] == "generated" and sample["source_tree"] == "ascii_only"

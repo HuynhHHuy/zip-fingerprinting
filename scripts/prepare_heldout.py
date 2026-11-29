@@ -98,9 +98,13 @@ def _inner_zip() -> bytes:
     return buffer.getvalue()
 
 
-def heldout_payloads() -> Dict[str, bytes]:
-    """File payloads keyed by POSIX path relative to the output directory."""
-    return {
+def heldout_payloads(ascii_only: bool = False) -> Dict[str, bytes]:
+    """File payloads keyed by POSIX path relative to the output directory.
+
+    ``ascii_only`` drops the Vietnamese and Korean files (pre-registration amendment 2.2): the
+    tree for Compressed folder, whose zipfldr rejects names outside the OEM code page.
+    """
+    payloads = {
         f"{TREE}/report-2026.txt": _report(),
         f"{TREE}/data/table.csv": _table(),
         f"{TREE}/data/photo.png": _png(),
@@ -108,6 +112,9 @@ def heldout_payloads() -> Dict[str, bytes]:
         f"{TREE}/{VIETNAMESE_NAME}": "Tập kiểm tra độc lập\n".encode("utf-8"),
         f"{TREE}/{KOREAN_NAME}": "독립 검증 세트\n".encode("utf-8"),
     }
+    if ascii_only:
+        payloads = {name: data for name, data in payloads.items() if name.isascii()}
+    return payloads
 
 
 def heldout_directories(payloads: Dict[str, bytes]) -> Set[str]:
@@ -117,9 +124,9 @@ def heldout_directories(payloads: Dict[str, bytes]) -> Set[str]:
     return directories
 
 
-def heldout_manifest() -> Dict[str, Any]:
+def heldout_manifest(ascii_only: bool = False) -> Dict[str, Any]:
     """Build the manifest in memory, with sorted inventory, sizes, SHA-256 and CRC-32."""
-    payloads = heldout_payloads()
+    payloads = heldout_payloads(ascii_only)
     directories = heldout_directories(payloads)
     entries: List[Dict[str, Any]] = []
     for name in sorted(directories | payloads.keys()):
@@ -139,9 +146,16 @@ def heldout_manifest() -> Dict[str, Any]:
     return {
         "schema_version": 1,
         "set": "heldout",
+        "tree": "ascii_only" if ascii_only else "full",
         "description": (
             "Deterministic held-out source tree frozen in section 4.1 of the #22 "
             "pre-registration; synthetic, no personal data."
+            + (
+                " ASCII-only variant of amendment 2.2: the Vietnamese and Korean files are "
+                "omitted for Compressed folder."
+                if ascii_only
+                else ""
+            )
         ),
         "timestamp_utc": "2026-11-28T12:00:00Z",
         "timestamp_fields": ["atime", "mtime"],
@@ -158,16 +172,16 @@ def _set_times(path: Path) -> None:
         raise ValueError(f"Filesystem did not retain exact atime/mtime: {path}")
 
 
-def create_heldout_tree(target_dir: Path) -> Dict[str, Any]:
+def create_heldout_tree(target_dir: Path, ascii_only: bool = False) -> Dict[str, Any]:
     """Write the tree and its manifest; refuse unknown existing data before any write.
 
     Re-running restores owned files and timestamps; nothing is deleted. Reads or copies can
     change atime, so regenerate right before an experiment.
     """
     target = Path(os.path.abspath(target_dir))
-    payloads = heldout_payloads()
+    payloads = heldout_payloads(ascii_only)
     directories = heldout_directories(payloads)
-    manifest = heldout_manifest()
+    manifest = heldout_manifest(ascii_only)
     owned_files = set(payloads) | {MANIFEST}
     _check_existing(target, directories, owned_files)
     manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
@@ -189,9 +203,14 @@ def create_heldout_tree(target_dir: Path) -> Dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--ascii-only",
+        action="store_true",
+        help="omit the Vietnamese and Korean files (amendment 2.2, Compressed folder only)",
+    )
     args = parser.parse_args()
     try:
-        create_heldout_tree(args.output)
+        create_heldout_tree(args.output, ascii_only=args.ascii_only)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Held-out tree generation failed: {exc}\n")
     print(f"Held-out source tree created at: {ascii(str(args.output))}")

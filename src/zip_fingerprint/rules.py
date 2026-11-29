@@ -66,6 +66,9 @@ class FingerprintRule:
     deflate_option_flags: Optional[int] = None       # gp_bit_flag & 0x0006 of deflate entries
     file_external_attributes_zero: Optional[bool] = None  # every file entry has attributes 0
     catalog: str = "paper"                           # "paper" (Tables 6/7) or "observed"
+    # Algorithm 3 signal names this profile does not score (neither + nor -). Empty for every
+    # paper rule; set only where measurements show a version-dependent signal (amendment 2.1).
+    unscored_subsidiary: Tuple[str, ...] = ()
 
 
 # ==============================================================================
