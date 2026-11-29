@@ -40,6 +40,7 @@ if str(ROOT / "src") not in sys.path:
 
 from zip_fingerprint.classifier import AutomatedClassifier  # noqa: E402
 from zip_fingerprint.extractor import StructuralFeatureExtractor  # noqa: E402
+from zip_fingerprint.observed_rules import PREREGISTRATION, get_observed_catalog  # noqa: E402
 from zip_fingerprint.parser import ZipBinaryParser  # noqa: E402
 from zip_fingerprint.rules import get_all_rules  # noqa: E402
 
@@ -59,6 +60,7 @@ TOOL_LABELS = {"7zip": "7-Zip", "winrar": "WinRAR", "bandizip": "Bandizip"}
 THRESHOLDS = {"os_accuracy": 1.0, "windows_tool_accuracy": 0.90}
 
 UNKNOWN, AMBIGUOUS, ERROR = "UNKNOWN", "AMBIGUOUS", "ERROR"
+OBSERVED_CORRECT = "observed_profile_correct"
 
 INVOCATION_PROVENANCE = "invocation_provenance"
 AUTHOR_LABEL_BASIS = "author_declared_filename"
@@ -196,6 +198,13 @@ def label_of(os_name: Optional[str], application: Optional[str]) -> str:
 
 def catalog_labels() -> List[str]:
     return sorted({label_of(rule.target_os, rule.application) for rule in get_all_rules()})
+
+
+def observed_only_labels() -> List[str]:
+    """Labels the "paper + observed" catalog adds; scored apart from paper denominators."""
+    paper = set(catalog_labels())
+    observed = {label_of(rule.target_os, rule.application) for rule in get_observed_catalog()}
+    return sorted(observed - paper)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -370,7 +379,7 @@ def ground_truth(run: Dict[str, Any], sample: Dict[str, Any], labels: Iterable[s
 # --------------------------------------------------------------------------- prediction
 
 
-def default_predictor(data: bytes) -> List[Dict[str, Any]]:
+def default_predictor(data: bytes, observed_profiles: bool = False) -> List[Dict[str, Any]]:
     """Parse -> extract -> classify via the library API."""
     parser = ZipBinaryParser(data)
     try:
@@ -378,10 +387,11 @@ def default_predictor(data: bytes) -> List[Dict[str, Any]]:
     finally:
         parser.close()
     features = StructuralFeatureExtractor(archive).extract()
-    return [asdict(candidate) for candidate in AutomatedClassifier().classify(features)]
+    classifier = AutomatedClassifier(rules=get_observed_catalog() if observed_profiles else None)
+    return [asdict(candidate) for candidate in classifier.classify(features)]
 
 
-def cli_predictor(data: bytes) -> List[Dict[str, Any]]:
+def cli_predictor(data: bytes, observed_profiles: bool = False) -> List[Dict[str, Any]]:
     """Classify via ``python -m zip_fingerprint identify`` on a private copy of ``data``.
 
     The verified bytes are written to a fresh temporary file so the CLI sees exactly
@@ -395,8 +405,10 @@ def cli_predictor(data: bytes) -> List[Dict[str, Any]]:
     with tempfile.TemporaryDirectory(prefix="zipfp-eval-") as tmp:
         target = Path(tmp) / "sample.zip"
         target.write_bytes(data)
+        command = [sys.executable, "-m", "zip_fingerprint", "identify", str(target)]
+        command += ["--format", "json"] + (["--observed-profiles"] if observed_profiles else [])
         completed = subprocess.run(
-            [sys.executable, "-m", "zip_fingerprint", "identify", str(target), "--format", "json"],
+            command,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -418,6 +430,20 @@ PREDICTORS: Dict[str, Tuple[Predictor, str]] = {
     "api": (default_predictor, "api: zip_fingerprint parser -> extractor -> AutomatedClassifier"),
     "cli": (cli_predictor, "cli: python -m zip_fingerprint identify --format json"),
 }
+
+
+def make_predictor(kind: str, observed_profiles: bool = False) -> Tuple[Predictor, str]:
+    """Return (predictor, description); the observed variant uses ``get_observed_catalog()``."""
+    predictor, description = PREDICTORS[kind]
+    if not observed_profiles:
+        return predictor, description
+    base = {"api": default_predictor, "cli": cli_predictor}[kind]
+    suffix = {"api": " (rules=get_observed_catalog())", "cli": " --observed-profiles"}[kind]
+
+    def observed(data: bytes) -> List[Dict[str, Any]]:
+        return base(data, observed_profiles=True)
+
+    return observed, description + suffix
 
 
 def top_candidates(candidates: Sequence[Dict[str, Any]]) -> Tuple[Optional[float], List[str]]:
@@ -460,7 +486,9 @@ def evaluate_samples(
     data_dir: Path,
     predictor: Predictor = default_predictor,
     run_ids: Optional[Iterable[str]] = None,
+    observed_labels: Sequence[str] = (),
 ) -> List[SampleResult]:
+    """``observed_labels``: labels only the "paper + observed" catalog has (#43)."""
     labels = catalog_labels()
     wanted = set(run_ids) if run_ids else None
     results: List[SampleResult] = []
@@ -468,7 +496,9 @@ def evaluate_samples(
         if wanted is not None and run["run_id"] not in wanted:
             continue
         for sample in run["samples"]:
-            results.append(_evaluate_one(run, sample, Path(data_dir), predictor, labels))
+            results.append(
+                _evaluate_one(run, sample, Path(data_dir), predictor, labels, observed_labels)
+            )
     return results
 
 
@@ -478,6 +508,7 @@ def _evaluate_one(
     data_dir: Path,
     predictor: Predictor,
     labels: List[str],
+    observed_labels: Sequence[str] = (),
 ) -> SampleResult:
     tool = sample.get("tool") if isinstance(sample.get("tool"), dict) else {}
     result = SampleResult(
@@ -530,6 +561,13 @@ def _evaluate_one(
         result.truth_in_candidates = truth.label in {
             label_of(c["target_os"], c["application"]) for c in result.candidates
         }
+    elif (
+        decision == "predicted"
+        and predicted in observed_labels
+        and predicted == label_of(truth.os, truth.application)
+    ):
+        # Correct only for an observed profile; never counted in paper-catalog denominators.
+        result.outcome = OBSERVED_CORRECT
     else:
         # Any attribution of an out-of-catalog tool to a catalogue label is false.
         result.outcome = {
@@ -761,13 +799,35 @@ def counts_report(
     }
 
 
-def metric_block(results: Sequence[SampleResult], labels: Sequence[str]) -> Dict[str, Any]:
-    return {
+def observed_extension(
+    results: Sequence[SampleResult], observed_labels: Sequence[str]
+) -> Dict[str, Any]:
+    """Per observed-only label: correct / included samples whose truth is that label."""
+    block: Dict[str, Any] = {}
+    for label in observed_labels:
+        rows = [
+            r
+            for r in results
+            if r.included and r.truth and label_of(r.truth.os, r.truth.application) == label
+        ]
+        block[label] = _ratio(sum(1 for r in rows if r.outcome == OBSERVED_CORRECT), len(rows))
+    return block
+
+
+def metric_block(
+    results: Sequence[SampleResult],
+    labels: Sequence[str],
+    observed_labels: Sequence[str] = (),
+) -> Dict[str, Any]:
+    block = {
         "classification": classification_metrics(results, labels),
         "os": os_metrics(results),
         "candidate_coverage": candidate_coverage(results),
         "out_of_catalog": out_of_catalog_report(results),
     }
+    if observed_labels:
+        block["observed_extension"] = observed_extension(results, observed_labels)
+    return block
 
 
 # --------------------------------------------------------------------------- report
@@ -797,14 +857,19 @@ def build_report(
     argv: Sequence[str],
     run_filter: Optional[Sequence[str]] = None,
     predictor_description: str = PREDICTORS["api"][1],
+    observed_profiles: bool = False,
 ) -> Dict[str, Any]:
     labels = catalog_labels()
+    observed_labels = observed_only_labels() if observed_profiles else []
     unique, conflicts = dedupe_by_sha(results)
-    raw_block = metric_block(results, labels)
-    unique_block = metric_block(unique, labels)
+    raw_block = metric_block(results, labels, observed_labels)
+    unique_block = metric_block(unique, labels, observed_labels)
     coverage = coverage_report(results, labels)
     status = _git("status", "--porcelain")
-    return {
+    sources = ["classifier.py", "rules.py", "extractor.py", "parser.py"]
+    if observed_profiles:
+        sources.append("observed_rules.py")
+    report: Dict[str, Any] = {
         "report_schema_version": REPORT_SCHEMA_VERSION,
         "task": "PH7-EVAL-002",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
@@ -820,8 +885,7 @@ def build_report(
             "data_dir": str(data_dir),
             "run_filter": list(run_filter) if run_filter else None,
             "classifier_sources_sha256": {
-                name: _file_sha(ROOT / "src/zip_fingerprint" / name)
-                for name in ("classifier.py", "rules.py", "extractor.py", "parser.py")
+                name: _file_sha(ROOT / "src/zip_fingerprint" / name) for name in sources
             },
             "predictor": predictor_description,
         },
@@ -838,6 +902,18 @@ def build_report(
         "samples": [asdict(r) for r in results],
         "limitations": LIMITATIONS,
     }
+    if observed_profiles:
+        report["catalog"] = {
+            "name": "paper+observed",
+            "rules": "zip_fingerprint.observed_rules.get_observed_catalog()",
+            "observed_only_labels": observed_labels,
+            "preregistration": PREREGISTRATION,
+            "note": (
+                "Thresholds and paper denominators cover the paper catalog labels only; "
+                "observed-only labels are scored in metrics.*.observed_extension."
+            ),
+        }
+    return report
 
 
 def build_author_report(
@@ -846,6 +922,7 @@ def build_author_report(
     predictor: Predictor,
     argv: Sequence[str],
     predictor_description: str,
+    observed_profiles: bool = False,
 ) -> Dict[str, Any]:
     """Evaluate the author reference set on its own; never pooled with generated runs."""
     if not manifest_path.is_file():
@@ -859,9 +936,15 @@ def build_author_report(
     except CatalogueError as exc:
         print(f"warning: {exc}", file=sys.stderr)
         return {"status": "error", "manifest_path": str(manifest_path), "error": str(exc)}
-    results = evaluate_samples(catalogue, samples_dir, predictor)
+    observed_labels = observed_only_labels() if observed_profiles else []
+    results = evaluate_samples(catalogue, samples_dir, predictor, observed_labels=observed_labels)
     report = build_report(
-        results, manifest_path, samples_dir, argv, predictor_description=predictor_description
+        results,
+        manifest_path,
+        samples_dir,
+        argv,
+        predictor_description=predictor_description,
+        observed_profiles=observed_profiles,
     )
     reproduction = report["reproduction"]
     reproduction["manifest_path"] = reproduction.pop("catalogue_path")
@@ -896,6 +979,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Default: <data-dir>/reference/author_pkzip/manifest.json",
     )
     parser.add_argument("--author-samples-dir", type=Path, help="Default: <manifest dir>/samples")
+    parser.add_argument(
+        "--observed-profiles",
+        action="store_true",
+        help="Score the 'paper + observed' catalog (#22, #43) instead of the paper catalog",
+    )
     return parser
 
 
@@ -924,11 +1012,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     except CatalogueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    predictor, predictor_description = PREDICTORS[args.predictor]
+    observed = bool(args.observed_profiles)
+    predictor, predictor_description = make_predictor(args.predictor, observed)
     command = ["experiments/evaluate_classifier.py", *argv]
-    results = evaluate_samples(catalogue, data_dir, predictor, run_ids=args.runs)
+    results = evaluate_samples(
+        catalogue,
+        data_dir,
+        predictor,
+        run_ids=args.runs,
+        observed_labels=observed_only_labels() if observed else (),
+    )
     report = build_report(
-        results, catalogue_path, data_dir, command, args.runs, predictor_description
+        results, catalogue_path, data_dir, command, args.runs, predictor_description, observed
     )
     manifest_path = Path(
         os.path.abspath(args.author_manifest or data_dir / "reference/author_pkzip/manifest.json")
@@ -936,7 +1031,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     samples_dir = Path(os.path.abspath(args.author_samples_dir or manifest_path.parent / "samples"))
     report["reference_sets"] = {
         AUTHOR_SET: build_author_report(
-            manifest_path, samples_dir, predictor, command, predictor_description
+            manifest_path, samples_dir, predictor, command, predictor_description, observed
         )
     }
     output = Path(os.path.abspath(args.output))
