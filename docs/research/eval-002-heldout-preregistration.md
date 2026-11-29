@@ -218,3 +218,77 @@ số nào ở mục 3, chỉ ghi rõ hai điểm mà mục 3 chưa nói:
    - các profile Windows còn lại của bài báo, cùng các profile macOS và Ubuntu, giữ nguyên;
    - profile Bandizip rewrite của #35 **không** có trong catalog này. Đó là bố cục khi sửa
      archive, không phải khi tạo, và không nằm trong sáu profile của 3.2.
+
+### Sửa đổi 2 (#44): ba điểm phát hiện khi chuẩn bị tập kiểm tra
+
+Làm ngày 29/11/2026, trước khi có mẫu chính thức nào của tập kiểm tra. Quyết định của nhóm.
+Trọng số ở 3.1, các giá trị ở bảng 3.2, ngưỡng và điểm dừng ở mục 5 đều không đổi. Cả ba
+điểm đều là sửa định nghĩa theo 3.3: sửa một khẳng định mà số đo cho thấy không đúng, hoặc
+một lệnh không chạy được như đã viết. Không có điểm nào là chỉnh tham số để tăng điểm.
+
+#### 2.1 Profile WinRAR tự đo bỏ hai tín hiệu phụ phụ thuộc phiên bản
+
+Bằng chứng trên tập phát triển:
+
+| Mẫu | Phiên bản | Tên Unicode có `0x7075` | ZIP lồng |
+| --- | --- | --- | --- |
+| Tự sinh, `winrar-auxiliary` (3 run) | WinRAR 6.23 | Không, chỉ `0x000A` | Nén lại (method 8) |
+| Tác giả, `set2/WIN_winrar.zip` | Phiên bản của bài báo | Có, `0x7075` và `0x000A` | Không có trong mẫu |
+
+Bảng 6 của bài báo khẳng định WinRAR ghi `0x7075` cho tên Unicode và không nén lại ZIP lồng.
+WinRAR 6.23 cho kết quả ngược lại ở cả hai điểm, còn mẫu tác giả thì khớp điểm thứ nhất. Vậy
+hai tín hiệu này phụ thuộc phiên bản. Trên tập phát triển, chúng làm WinRAR mất 6 điểm, đúng
+bằng số điểm 7-Zip mất ở các trường của 3.1, nên 3 mẫu `winrar-auxiliary` hòa điểm với 7-Zip.
+
+Quyết định:
+- Profile WinRAR **tự đo** không chấm hai tín hiệu `unicode_extra_field_variant` và
+  `double_zipping`: không cộng, không trừ. Mọi tiêu chí HIGH (Algorithm 1 và 2) giữ nguyên,
+  nên mẫu có hoặc không có `0x7075` đều vẫn khớp.
+- `FingerprintRule` có thêm trường tùy chọn liệt kê các tín hiệu phụ không chấm. Mặc định là
+  rỗng, nên mọi profile bài báo và mọi profile tự đo khác chấm như cũ.
+- Catalog bài báo (`rules.py`) không đổi. Báo cáo tái lập vẫn ghi việc hòa điểm này là một
+  phát hiện.
+
+Không chọn hai cách khác:
+- Tăng trọng số `version_made_by`: đổi điểm của mọi công cụ, tức là chỉnh tham số theo dữ liệu.
+- Xóa biến thể Unicode khỏi profile WinRAR: làm hỏng mẫu tác giả, và WinRAR 5.91 trên VM
+  Windows 10 có thể cũng ghi `0x7075`.
+
+Tập kiểm tra có hai phiên bản WinRAR (6.23 trên host, 5.91 trên VM), nên nó kiểm được quyết
+định này. Đúng hay sai đều được công bố.
+
+#### 2.2 Compressed folder dùng cây nguồn chỉ có tên ASCII
+
+Thử ngày 29/11/2026 trên host (Windows 11 10.0.26200, ANSI code page 1252, OEM code page 437):
+shell `CopyHere` của zipfldr thêm được file tên ASCII, nhưng từ chối `ghi-chú-tiếng-Việt.txt`
+và `문서.txt` với lỗi "cannot be compressed because it includes characters that cannot be used
+in a compressed folder". Đây là giới hạn của zipfldr, không phải của script, và GUI "Send to"
+dùng cùng handler. Đổi locale cũng không giải quyết được: code page tiếng Việt (1258) vẫn
+không chứa được tên tiếng Hàn.
+
+Nếu giữ cây 4.1, ô Compressed folder không bao giờ có mẫu, và mục coverage của DoD #22 không
+thể đạt.
+
+Quyết định:
+- Ô Compressed folder (shell `CopyHere` và lần GUI "Send to" đối chiếu), trên host và trên VM
+  Windows 10, dùng cây `heldout` của 4.1 **bỏ hai file** `ghi-chú-tiếng-Việt.txt` và `문서.txt`.
+  Mọi file, thư mục và mtime khác giữ nguyên, kể cả tên thư mục gốc `heldout`. Manifest ghi
+  rõ cây đã dùng.
+- Trước khi gọi zipfldr, script kiểm mọi tên trong cây có mã hóa được bằng OEM code page của
+  máy hay không. Nếu không, ô đó fail ngay, kèm danh sách tên, thay vì để hộp thoại lỗi chặn
+  lần chạy. Kết quả kiểm của cây đầy đủ được ghi vào metadata làm bằng chứng. Cây đầy đủ không
+  được chạy thật qua zipfldr.
+- Các công cụ khác vẫn dùng cây 4.1 đầy đủ.
+
+Hệ quả: mẫu Compressed folder không có tên Unicode, nên các tín hiệu phụ liên quan đến tên
+Unicode không được kiểm cho công cụ này. Báo cáo #45 phải ghi giới hạn đó.
+
+#### 2.3 `ditto`: `--keepParent` chỉ dùng cho biến thể `folder`
+
+Bảng 4.2 ghi một lệnh `ditto -c -k --sequesterRsrc --keepParent` cho cả hai biến thể. Nếu
+biến thể `contents` cũng dùng `--keepParent`, kết quả sẽ trùng với biến thể `folder`, trái với
+định nghĩa hai biến thể ở 4.1. Lệnh đúng:
+- `folder`: `ditto -c -k --sequesterRsrc --keepParent heldout <archive>`;
+- `contents`: `ditto -c -k --sequesterRsrc heldout <archive>`.
+
+`ditto` nằm ngoài catalog và được báo riêng, nên sửa đổi này không ảnh hưởng ngưỡng nào.
