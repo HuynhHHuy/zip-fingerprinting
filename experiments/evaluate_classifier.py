@@ -903,6 +903,8 @@ def build_report(
         "limitations": LIMITATIONS,
     }
     if observed_profiles:
+        # Same field as `identify --observed-profiles`; absent in the default paper report.
+        report["catalogs_used"] = ["paper", "observed"]
         report["catalog"] = {
             "name": "paper+observed",
             "rules": "zip_fingerprint.observed_rules.get_observed_catalog()",
