@@ -247,6 +247,39 @@ Nghiệm thu chỉ áp dụng cho Windows/Python và các phiên bản công c�
 xác thực Bandizip native, profile CP949 do archiver tạo, accuracy hoặc BMAC. Xem
 [giới hạn nghiệm thu hiện tại](docs/evaluation/reproduction_report.md#giới-hạn-nghiệm-thu-hiện-tại-13112026).
 
+### 3.10.1 Hạ tầng tập kiểm tra độc lập (PH7-EVAL-002/A3, #44)
+
+```powershell
+python scripts/prepare_heldout.py --output <thư mục>
+python scripts/generate_heldout.py run --data-dir <thư mục dữ liệu riêng>
+python scripts/generate_heldout.py import --data-dir <thư mục dữ liệu riêng> --tool winzip `
+  --variant folder --archive <file zip> --screenshot <ảnh> --tool-version "<phiên bản trong About>"
+python scripts/generate_heldout.py merge --output <bundle> <thư mục dữ liệu>...
+python scripts/generate_heldout.py verify <bundle>
+```
+
+`--output` và `--data-dir` bắt buộc để không ghi nhầm vào `data/`. Script chạy các công cụ có
+trên máy theo ma trận trong
+[đăng ký trước](docs/research/eval-002-heldout-preregistration.md), thiếu thì ghi skip kèm lý
+do, và chạy lại tối đa một lần sau lỗi vận hành. Workflow macOS chỉ chạy tay
+(`heldout-macos.yml`). **Chưa sinh mẫu held-out chính thức**: chỉ chạy sau khi #43 merge và
+đăng ký trước đã đóng băng.
+
+Ô chạy bằng GUI (WinZip khi không có `wzzip.exe`, một lần "Send to → Compressed folder", Compress
+của GNOME) được ghi bằng `import`. Checklist cho mỗi biến thể:
+
+1. Tạo cây mới bằng `prepare_heldout.py` ngay trước khi nén.
+2. Mở About của công cụ, ghi đúng phiên bản vào `--tool-version`.
+3. Nén **một lần** với tùy chọn mặc định: `folder` chọn thư mục `heldout`, `contents` chọn năm mục
+   bên trong; chụp màn hình hộp thoại hoặc menu đã dùng.
+4. `import` archive kèm ảnh. Archive được kiểm CRC và nội dung như mẫu chạy bằng script; nếu
+   không khớp thì giữ ở trạng thái `failed`, không nén lại để thay thế.
+
+Catalogue chỉ ghi tên file và SHA-256, không ghi đường dẫn trên máy người chạy. Thử trên Windows 11
+(code page 1252/437): zipfldr từ chối tên tiếng Việt và tiếng Hàn của cây nguồn ("cannot be
+compressed because it includes characters…"), nên ô Compressed folder hiện không sinh được mẫu;
+cách xử lý cần được quyết trong một sửa đổi của bản đăng ký trước.
+
 ### 3.11 Công cụ dòng lệnh CLI (PH7-CLI-001)
 
 ```powershell
@@ -282,5 +315,5 @@ Tiến độ được theo dõi chi tiết tại [`docs/project/implementation-p
 - **Giai đoạn 4:** Phân tích đa nguồn gốc & Lịch sử can thiệp tệp (Mục 4.2) `[PH4-PROV-001 HOÀN THÀNH; PH4-PROV-002 HOÀN THÀNH — nghiệm thu 28/11/2026; PH4-PROV-003 HOÀN THÀNH]`
 - **Giai đoạn 5:** Thẩm định dấu vết giải nén & Nghịch đảo thời gian `[PH5-DEC-001 đối chiếu Bảng 8; PH5-DEC-002 đạt DoD đo cục bộ 2 công cụ/12 phép đo — bàn giao/review theo evidence manifest, chưa tái hiện đầy đủ lịch sử]`
 - **Giai đoạn 6:** Pipeline sinh mẫu thực nghiệm (Hình 5) `[PH6-DATA-001/002 hoàn thành — nghiệm thu cục bộ Windows/Python 3.11; chưa đối chứng GUI/macOS/Linux]`
-- **Giai đoạn 7:** Hoàn thiện CLI & Báo cáo đánh giá khoa học `[PH7-CLI-001 HOÀN THÀNH; PH7-EVAL-002 đã triển khai — chưa đạt ngưỡng, #22 mở]`
+- **Giai đoạn 7:** Hoàn thiện CLI & Báo cáo đánh giá khoa học `[PH7-CLI-001 HOÀN THÀNH; PH7-EVAL-002 đã triển khai — chưa đạt ngưỡng, #22 mở; hạ tầng tập kiểm tra #44 đã có code, chưa sinh mẫu]`
 - **Giai đoạn 8:** Mở rộng Nghiên cứu: Dấu vân tay Tài liệu Văn phòng OOXML & Java Archive ([Tài liệu đề xuất](docs/research/ooxml-provenance-extension.md)) [ĐÃ ĐỀ XUẤT]
