@@ -238,4 +238,7 @@ class AutomatedClassifier:
                 found = header.get(name)
                 if wanted is not None and found is not None:
                     evidence.append((name, found, wanted, weight))
+        # Version-dependent signals a profile does not score (pre-registration amendment 2.1).
+        if rule.unscored_subsidiary:
+            evidence = [item for item in evidence if item[0] not in rule.unscored_subsidiary]
         return evidence

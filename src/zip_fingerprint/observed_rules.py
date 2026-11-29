@@ -101,6 +101,7 @@ def _refine(
     directory_extract_version: int,
     deflate_option_flags: int,
     measured_on: str,
+    unscored_subsidiary: Tuple[str, ...] = (),
 ) -> ObservedProfile:
     paper = RULES_TABLE_WINDOWS[application]
     rule = replace(
@@ -110,6 +111,7 @@ def _refine(
         deflate_option_flags=deflate_option_flags,
         file_external_attributes_zero=False,
         catalog=CATALOG_OBSERVED,
+        unscored_subsidiary=unscored_subsidiary,
         notes=(
             f"{paper.notes} | Observed header fields (not Um et al. 2021), "
             f"see {PREREGISTRATION}."
@@ -123,7 +125,17 @@ def _refine(
 
 WINDOWS_CREATION_PROFILES: Tuple[ObservedProfile, ...] = (
     _refine("7-Zip", 63, 20, 0, _DEVELOPMENT_SET),
-    _refine("WinRAR", 31, 10, 0, _DEVELOPMENT_SET),
+    # Amendment 2.1: WinRAR 6.23 writes no 0x7075 for Unicode names and recompresses a
+    # nested ZIP, while the author's WinRAR sample writes 0x7075 (Table 6). Both signals are
+    # version-dependent, so this profile scores neither.
+    _refine(
+        "WinRAR",
+        31,
+        10,
+        0,
+        _DEVELOPMENT_SET,
+        unscored_subsidiary=("unicode_extra_field_variant", "double_zipping"),
+    ),
     _refine("Bandizip", 20, 20, 0, "author samples set1-set2 (#17)"),
     _refine("WinZip", 20, 10, 2, "author samples set1-set2 (#17)"),
     _refine("Compressed folder", 20, 20, 0, "author samples set1-set2 (#17)"),

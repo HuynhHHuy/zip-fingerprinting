@@ -200,3 +200,37 @@ def test_cli_requires_output_and_ignores_working_directory(tmp_path):
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "output/manifest.json").is_file()
     assert (tmp_path / "output/heldout/report-2026.txt").is_file()
+
+
+# ------------------------------------------------------ amendment 2.2 (ASCII-only tree, #44)
+
+
+def test_ascii_only_tree_drops_exactly_the_two_non_ascii_files(tmp_path):
+    full, ascii_only = heldout.heldout_payloads(), heldout.heldout_payloads(ascii_only=True)
+    assert set(full) - set(ascii_only) == {f"heldout/{VIETNAMESE}", f"heldout/{KOREAN}"}
+    assert all(name.isascii() for name in ascii_only)
+    assert all(ascii_only[name] == full[name] for name in ascii_only)
+    heldout.create_heldout_tree(tmp_path, ascii_only=True)
+    found = {p.relative_to(tmp_path).as_posix() for p in (tmp_path / "heldout").rglob("*")}
+    assert found | {"heldout"} == TREE_PATHS - {f"heldout/{VIETNAMESE}", f"heldout/{KOREAN}"}
+    for path in [tmp_path / "heldout", *(tmp_path / "heldout").rglob("*")]:
+        assert path.stat().st_mtime_ns == FIXED_NS
+
+
+def test_manifest_names_the_tree_it_describes(tmp_path):
+    assert heldout.heldout_manifest()["tree"] == "full"
+    manifest = heldout.create_heldout_tree(tmp_path, ascii_only=True)
+    assert manifest == heldout.heldout_manifest(ascii_only=True)
+    assert manifest["tree"] == "ascii_only" and "amendment 2" in manifest["description"].lower()
+    assert all(entry["path"].isascii() for entry in manifest["entries"])
+
+
+def test_cli_ascii_only_flag(tmp_path):
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--output", str(tmp_path / "out"), "--ascii-only"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads((tmp_path / "out/manifest.json").read_text(encoding="utf-8"))
+    assert manifest["tree"] == "ascii_only"

@@ -268,17 +268,22 @@ do, và chạy lại tối đa một lần sau lỗi vận hành. Workflow macOS
 Ô chạy bằng GUI (WinZip khi không có `wzzip.exe`, một lần "Send to → Compressed folder", Compress
 của GNOME) được ghi bằng `import`. Checklist cho mỗi biến thể:
 
-1. Tạo cây mới bằng `prepare_heldout.py` ngay trước khi nén.
+1. Tạo cây mới bằng `prepare_heldout.py` ngay trước khi nén. Với Compressed folder, thêm
+   `--ascii-only`.
 2. Mở About của công cụ, ghi đúng phiên bản vào `--tool-version`.
-3. Nén **một lần** với tùy chọn mặc định: `folder` chọn thư mục `heldout`, `contents` chọn năm mục
+3. Nén **một lần** với tùy chọn mặc định: `folder` chọn thư mục `heldout`, `contents` chọn mọi mục
    bên trong; chụp màn hình hộp thoại hoặc menu đã dùng.
 4. `import` archive kèm ảnh. Archive được kiểm CRC và nội dung như mẫu chạy bằng script; nếu
    không khớp thì giữ ở trạng thái `failed`, không nén lại để thay thế.
 
-Catalogue chỉ ghi tên file và SHA-256, không ghi đường dẫn trên máy người chạy. Thử trên Windows 11
-(code page 1252/437): zipfldr từ chối tên tiếng Việt và tiếng Hàn của cây nguồn ("cannot be
-compressed because it includes characters…"), nên ô Compressed folder hiện không sinh được mẫu;
-cách xử lý cần được quyết trong một sửa đổi của bản đăng ký trước.
+Catalogue chỉ ghi tên file và SHA-256, không ghi đường dẫn trên máy người chạy.
+
+Theo [Sửa đổi 2](docs/research/eval-002-heldout-preregistration.md#sửa-đổi-2-44-ba-điểm-phát-hiện-khi-chuẩn-bị-tập-kiểm-tra):
+- Compressed folder dùng cây không có hai file tên tiếng Việt và tiếng Hàn, vì zipfldr từ chối
+  tên nằm ngoài OEM code page. Trước khi gọi zipfldr, script kiểm tên; nếu có tên không hợp lệ
+  thì ô đó fail ngay thay vì bật hộp thoại lỗi. Kết quả kiểm của cây đầy đủ được ghi vào
+  `zipfldr_precheck`.
+- `ditto` chỉ dùng `--keepParent` cho biến thể `folder`.
 
 ### 3.11 Công cụ dòng lệnh CLI (PH7-CLI-001)
 

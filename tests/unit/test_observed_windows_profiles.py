@@ -15,6 +15,7 @@ import pytest
 
 from zip_fingerprint.classifier import AutomatedClassifier
 from zip_fingerprint.constants import (
+    EXTRA_HEADER_UNICODE_PATH,
     SIG_CENTRAL_DIRECTORY_HEADER,
     SIG_END_OF_CENTRAL_DIRECTORY,
     SIG_LOCAL_FILE_HEADER,
@@ -177,7 +178,14 @@ def test_observed_catalog_refines_windows_paper_rules_and_adds_powershell():
         refined = by_env[env]
         if env[0] == "Windows":
             assert refined.catalog == "observed"
-            reset = replace(refined, catalog="paper", notes=rule.notes, **dict.fromkeys(NEW_FIELDS))
+            # unscored_subsidiary (amendment 2.1) only drops Algorithm 3 signals; checked apart.
+            reset = replace(
+                refined,
+                catalog="paper",
+                notes=rule.notes,
+                unscored_subsidiary=(),
+                **dict.fromkeys(NEW_FIELDS),
+            )
             assert reset == rule, f"HIGH/paper criteria changed for {env}"
         else:
             assert refined is rule
@@ -275,3 +283,68 @@ def test_new_fields_are_dataclass_fields_with_none_default():
     for name in NEW_FIELDS:
         assert defaults[name] is None
     assert defaults["catalog"] == "paper"
+
+
+# ------------------------------------------------------------- amendment 2.1 (WinRAR, #44)
+VERSION_DEPENDENT = ("unicode_extra_field_variant", "double_zipping")
+
+
+def winrar_623_auxiliary(with_unicode_path: bool = False):
+    """WinRAR 6.23 `auxiliary` layout: NFC names without 0x7075, nested ZIP recompressed."""
+    features = features_of(build_archive(TOOLS["WinRAR"]))
+    features["subsidiary"]["unicode_normalization"] = "NFC"
+    features["subsidiary"]["double_zipping"] = "RECOMPRESSED"
+    if with_unicode_path:  # the author's WinRAR sample also writes 0x7075
+        for key in ("local_extra_field_ids", "central_extra_field_ids"):
+            features["high_weight"][key] = sorted(
+                set(features["high_weight"][key]) | {EXTRA_HEADER_UNICODE_PATH}
+            )
+        features["high_weight"]["central_extra_field_sequence"] = [0x000A, 0x7075]
+        features["subsidiary"]["double_zipping"] = None
+    return features
+
+
+def test_only_the_observed_winrar_profile_leaves_signals_unscored():
+    for rule in get_all_rules():
+        assert rule.unscored_subsidiary == ()
+    for rule in get_observed_catalog():
+        expected = (
+            VERSION_DEPENDENT
+            if (rule.catalog, rule.application)
+            == (
+                "observed",
+                "WinRAR",
+            )
+            else ()
+        )
+        assert rule.unscored_subsidiary == expected, rule.application
+
+
+def test_observed_winrar_wins_without_0x7075_and_with_recompressed_nested_zip():
+    features = winrar_623_auxiliary()
+    observed = AutomatedClassifier(rules=get_observed_catalog()).classify(features)
+    assert top(observed) == [("Windows", "WinRAR")]
+    winrar = next(c for c in observed if c.application == "WinRAR")
+    assert not any(name in note for note in winrar.notes for name in VERSION_DEPENDENT)
+    # The paper catalog keeps the reproduction finding: still not a unique WinRAR answer.
+    paper = AutomatedClassifier().classify(features)
+    assert top(paper) != [("Windows", "WinRAR")]
+
+
+def test_observed_winrar_still_matches_an_archive_with_0x7075():
+    observed = AutomatedClassifier(rules=get_observed_catalog()).classify(
+        winrar_623_auxiliary(with_unicode_path=True)
+    )
+    assert top(observed) == [("Windows", "WinRAR")]
+
+
+def test_unscored_names_are_real_subsidiary_signals():
+    rule = next(r for r in get_observed_catalog() if r.application == "WinRAR")
+    features = winrar_623_auxiliary()
+    names = {
+        name
+        for name, *_ in AutomatedClassifier._subsidiary_evidence(
+            features, replace(rule, unscored_subsidiary=())
+        )
+    }
+    assert set(VERSION_DEPENDENT) <= names
