@@ -614,8 +614,10 @@ def test_main_records_the_catalog_only_when_observed(tmp_path):
     )
     plain_report = json.loads(plain.read_text(encoding="utf-8"))
     observed_report = json.loads(observed.read_text(encoding="utf-8"))
-    assert "catalog" not in plain_report
+    assert "catalog" not in plain_report and "catalogs_used" not in plain_report
     assert "observed_extension" not in plain_report["metrics"]["unique_sha256"]
+    # Same field and values as `identify --observed-profiles` (docs/project/cli-contract.md).
+    assert observed_report["catalogs_used"] == ["paper", "observed"]
     assert observed_report["catalog"]["name"] == "paper+observed"
     assert observed_report["catalog"]["observed_only_labels"] == [
         "Windows/PowerShell Compress-Archive"
