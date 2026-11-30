@@ -1,0 +1,99 @@
+{
+ "schema_version": 1,
+ "date": "2026-11-30",
+ "issues": [
+  44,
+  45,
+  22
+ ],
+ "preregistration": "docs/research/eval-002-heldout-preregistration.md",
+ "generation_commit": "9377f80d7a945cdfa734709d04847c7ab320f9c6",
+ "evaluation_commit": "388202fcdd46a1e080c3995522ff46c9b1c95804",
+ "evaluator": "experiments/evaluate_classifier.py --predictor cli [--observed-profiles]",
+ "runs_per_catalog": 1,
+ "source_bundle": {
+  "metadata.json": "779b32023655e8d3da3d58829746a9fb9032b2bb387dc97ddc9ebad0ea45f918",
+  "SHA256SUMS.txt": "08b84061f92ac31fe9c1f088cb8f1c7f9767e0fd958ea402e508f0910608dc61",
+  "published": "https://github.com/HuynhHHuy/zip-fingerprinting/issues/44#issuecomment-7273277521"
+ },
+ "public_bundle": {
+  "metadata.json": "f4a7d2da54bd7c57537cc8a2421d2e4a722b7689e24f74759504dcd7793a142f",
+  "SHA256SUMS.txt": "5160cf4b32e76506339408144bdbd2d0694374e5cc88aaf62240ac9569b63cb6",
+  "REDACTIONS.json": "3f50cd9d25e9896eba2981d1b15786a3b6e314e56df7577ce3591427995e6db9",
+  "sample_zips_identical_to_source": "37/37",
+  "screenshots_withheld": 9
+ },
+ "release": {
+  "tag": "evidence-ph7-eval-002-heldout-2026-11-30",
+  "url": "https://github.com/HuynhHHuy/zip-fingerprinting/releases/tag/evidence-ph7-eval-002-heldout-2026-11-30",
+  "assets_sha256": {
+   "heldout-bundle-2026-11-30-public.zip": "361c66e42971b4e54f9bc771a30af53c98c728c551e22d3afaec14712c9e5c8d",
+   "heldout-observed.json": "edf031a74f152ec6d387b39216b96ed8d79c3b583b96a275067f8c3af5de44e7",
+   "heldout-paper.json": "ac78861fe0efa219cc11cf89684a0eaaeb6fe144c95298aefff6cb9341b232b5",
+   "ASSETS-SHA256SUMS.txt": "79d46060bb9d10db306b60bc20f43622076fdc8e338e44561c262a837e95c350"
+  },
+  "verified_after_download": true
+ },
+ "runs": [
+  "run-0jess2i8",
+  "run-61tqewdy",
+  "run-6o6mv6dp",
+  "run-b5b3g5vc",
+  "run-eb0fjfez",
+  "run-k1tuqx00",
+  "run-lx98gzav",
+  "run-o_3kdl79",
+  "run-s9bww1th",
+  "run-xnbw09ph",
+  "run-yj39xdfy"
+ ],
+ "counts": {
+  "catalogue_samples": 45,
+  "by_status": {
+   "generated": 35,
+   "failed": 2,
+   "skipped": 8
+  },
+  "included": 35,
+  "unique_sha256": 35,
+  "sha256_seen_in_multiple_runs": 0
+ },
+ "results": {
+  "paper": {
+   "os_accuracy": {
+    "observed": "29/35",
+    "value": 0.828571,
+    "target": 1.0,
+    "status": "not_met"
+   },
+   "windows_tool_accuracy": {
+    "observed": "8/19",
+    "value": 0.421053,
+    "target": 0.9,
+    "status": "not_met"
+   },
+   "tool_accuracy_in_catalog": "16/27",
+   "candidate_coverage": "23/27"
+  },
+  "paper+observed": {
+   "os_accuracy": {
+    "observed": "29/35",
+    "value": 0.828571,
+    "target": 1.0,
+    "status": "not_met"
+   },
+   "windows_tool_accuracy": {
+    "observed": "15/19",
+    "value": 0.789474,
+    "target": 0.9,
+    "status": "not_met"
+   },
+   "tool_accuracy_in_catalog": "23/27",
+   "candidate_coverage": "23/27",
+   "observed_extension": {
+    "Windows/PowerShell Compress-Archive": "6/6"
+   }
+  }
+ },
+ "decision": "not_met on both catalogs; #22 stays open (pre-registration section 5.4)"
+}
