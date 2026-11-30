@@ -262,8 +262,10 @@ python scripts/generate_heldout.py verify <bundle>
 trên máy theo ma trận trong
 [đăng ký trước](docs/research/eval-002-heldout-preregistration.md), thiếu thì ghi skip kèm lý
 do, và chạy lại tối đa một lần sau lỗi vận hành. Workflow macOS chỉ chạy tay
-(`heldout-macos.yml`). **Chưa sinh mẫu held-out chính thức**: chỉ chạy sau khi #43 merge và
-đăng ký trước đã đóng băng.
+(`heldout-macos.yml`). Tập held-out chính thức được sinh và đánh giá ngày 30/11/2026, mỗi
+catalog đúng một lần. Kết quả **không đạt** ngưỡng #22: công cụ Windows 8/19 với catalog bài
+báo, 15/19 với catalog bài báo + tự đo; OS 29/35. Xem
+[báo cáo](docs/evaluation/heldout-evaluation-2026-11-30.md). Không sinh lại tập này.
 
 Ô chạy bằng GUI (WinZip khi không có `wzzip.exe`, một lần "Send to → Compressed folder", Compress
 của GNOME) được ghi bằng `import`. Checklist cho mỗi biến thể:

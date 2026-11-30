@@ -240,10 +240,14 @@ trường hợp chỉ có một archive (tùy chọn) chưa làm.
 
 ## 3. Đánh giá Ma trận Nhầm lẫn và Độ chính xác (Confusion Matrix) — PH7-EVAL-002
 
-> **Trạng thái (25/11/2026): đã triển khai evaluator, đã kiểm thử tổng hợp, đã chạy
-> trên mẫu native và mẫu tác giả. Kết quả: CHƯA ĐẠT ngưỡng.** OS 100 % và công cụ
-> Windows ≥ 90 % đều không đạt trên cả hai tập (mục 3.4). DoD khoa học chưa đạt;
-> #22 giữ mở. Classifier và ground truth **không** bị chỉnh theo kết quả.
+> **Trạng thái (30/11/2026): đã chạy trên tập kiểm tra độc lập có đăng ký trước (mục 3.6).
+> Kết quả: CHƯA ĐẠT ngưỡng trên cả hai catalog.**
+> - Chỉ catalog bài báo: công cụ Windows 8/19 = 42,1 %.
+> - Catalog bài báo + profile tự đo: công cụ Windows 15/19 = 78,9 %.
+> - OS: 29/35 = 82,9 % với cả hai catalog.
+>
+> DoD khoa học chưa đạt; #22 giữ mở. Các mục 3.1 đến 3.5 mô tả lần đánh giá ngày 25/11 trên
+> tập phát triển. Classifier và ground truth **không** bị chỉnh theo kết quả.
 
 ### 3.1 Triển khai evaluator
 
@@ -433,9 +437,35 @@ Diễn giải thận trọng:
 4. **Hạ tầng tập kiểm tra độc lập (29/11/2026, #44):** đã có code sinh cây nguồn `heldout/`,
    chạy ma trận công cụ theo OS, xuất catalogue schema v1 và gộp/kiểm checksum
    (`scripts/prepare_heldout.py`, `scripts/generate_heldout.py`, workflow macOS thủ công), kèm
-   31 unit test dùng archiver giả. **Chưa có mẫu held-out nào, chưa có con số nghiệm thu mới.**
-   Cần #43 merge và ánh xạ nhãn Ubuntu/WinZip/Compressed folder/macOS trong evaluator (#45)
-   trước khi sinh mẫu và chạy mỗi catalog đúng một lần.
+   31 unit test dùng archiver giả. Mẫu đã được sinh ngày 30/11/2026. Kết quả ở mục 3.6.
+
+### 3.6 Tập kiểm tra độc lập — PH7-EVAL-002/A4 (30/11/2026)
+
+Lần đánh giá này theo [đăng ký trước](../research/eval-002-heldout-preregistration.md) (#22,
+gồm cả Sửa đổi 1 và 2). Mỗi catalog chạy evaluator qua CLI `identify` đúng một lần, trên commit
+`388202f`. Báo cáo đầy đủ:
+[heldout-evaluation-2026-11-30.md](heldout-evaluation-2026-11-30.md). Bằng chứng ở prerelease
+`evidence-ph7-eval-002-heldout-2026-11-30`.
+
+- **Tập kiểm tra:** 35 SHA-256 khác nhau, lấy từ Windows 11 (host, có 4 mẫu GUI), VM Windows
+  10 v2004, VM Ubuntu 24.04.3 và macOS 15.8.2 (CI). Trong đó 27 mẫu nằm trong catalog. 8 mẫu
+  ngoài catalog gồm 6 PowerShell và 2 `ditto`. Độ phủ đạt yêu cầu.
+- **Ngưỡng:** không đạt trên cả hai catalog.
+
+  | Chỉ số | Bài báo | Bài báo + tự đo |
+  | --- | --- | --- |
+  | Công cụ Windows (≥ 90 %) | 8/19 = 42,1 % | 15/19 = 78,9 % |
+  | OS (100 %) | 29/35 = 82,9 % | 29/35 = 82,9 % |
+  | PowerShell (dòng riêng) | 0/6 | 6/6 |
+
+- **Loại lỗi:** không mẫu nào bị đoán sai OS. Với catalog mở rộng, cũng không mẫu nào bị đoán
+  sai hay đồng hạng công cụ; mọi lỗi là `UNKNOWN`. Hai nhóm gây lỗi:
+  - "Send to → Compressed (zipped) folder" bằng GUI trên Windows 11 26200 ghi bố cục kiểu Unix:
+    host 3, data descriptor, `0x5455`/`0x7875`. Nén qua `CopyHere` trên cùng máy thì vẫn ra
+    bố cục zipfldr cũ.
+  - Bandizip 6.29 `bc.exe` không ghi `0x000A`.
+- **Quyết định:** theo mục 5.4, #22 giữ mở. Không chỉnh luật dựa trên tập này. Muốn sửa luật
+  phải có đăng ký trước mới và tập kiểm tra mới.
 
 ---
 

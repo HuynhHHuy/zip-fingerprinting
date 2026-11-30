@@ -512,9 +512,18 @@ Từ bản PDF chính thức, kế hoạch triển khai đã được nâng cấ
   `.github/workflows/heldout-macos.yml` và hai file unit test (31 test pass). **Chưa sinh mẫu
   held-out nào**, chưa chạy công cụ thật hay workflow trên GitHub; #44 chưa đóng. Không sửa
   `rules.py`, `classifier.py`, `evaluate_classifier.py`; Mục 3 và 5 của
-  [đăng ký trước](../research/eval-002-heldout-preregistration.md) giữ nguyên. Còn lại: chờ #43
-  (PR #53) merge, mở rộng ánh xạ nhãn của evaluator (#45), rồi sinh mẫu trên Windows, VM
-  Windows 10, VM Ubuntu và macOS.
+  [đăng ký trước](../research/eval-002-heldout-preregistration.md) giữ nguyên.
+- **Tập kiểm tra và đánh giá #44/#45 (30/11/2026):**
+  - **Tập kiểm tra (#44):** sinh trên Windows 11 host (CLI và 4 mẫu GUI), VM Windows 10 v2004,
+    VM Ubuntu 24.04.3 và macOS CI. Có 35 mẫu, hash được công bố trên #44 trước khi đánh giá.
+  - **Sửa evaluator (PR #57):** gán nhãn thật cho run held-out theo `os_label` và tool id.
+  - **Chạy đánh giá:** mỗi catalog chạy đúng một lần qua CLI `identify`.
+  - **Kết quả: không đạt.** Công cụ Windows: 8/19 với catalog bài báo, 15/19 với catalog
+    mở rộng. OS: 29/35 với cả hai catalog. Mọi lỗi của catalog mở rộng là `UNKNOWN`, đến từ
+    "Send to" GUI trên Windows 11 và Bandizip 6.29 `bc.exe`.
+  - **Quyết định:** #22 giữ mở theo Mục 5.4. Bằng chứng ở prerelease
+    `evidence-ph7-eval-002-heldout-2026-11-30`. Xem
+    [báo cáo](../evaluation/heldout-evaluation-2026-11-30.md).
 
 ---
 
