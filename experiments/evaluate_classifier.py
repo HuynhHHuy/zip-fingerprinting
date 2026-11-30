@@ -57,6 +57,26 @@ OS_LABELS = {"Windows": "Windows", "Darwin": "macOS"}
 # folder" and stays out-of-catalog.
 TOOL_LABELS = {"7zip": "7-Zip", "winrar": "WinRAR", "bandizip": "Bandizip"}
 
+# Held-out runs (#44, docs/research/eval-002-heldout-preregistration.md section 4.2) record
+# the OS label the generator read from the platform (``os_label``, Ubuntu only from
+# /etc/os-release) and the application of each tool id. Section 5.2 decides which are in
+# catalog by label alone: PowerShell and ditto are not paper labels and stay out of catalog.
+# Copy of scripts/generate_heldout.APPLICATIONS; a test keeps the two equal.
+HELDOUT_SET = "heldout"
+HELDOUT_OS_LABELS = ("Windows", "macOS", "Ubuntu")
+HELDOUT_TOOL_LABELS = {
+    "7zip": "7-Zip",
+    "winrar": "WinRAR",
+    "bandizip": "Bandizip",
+    "winzip": "WinZip",
+    "compressed_folder": "Compressed folder",
+    "powershell": "PowerShell Compress-Archive",
+    "powershell7": "PowerShell Compress-Archive",
+    "zip": "zip",
+    "compress": "Compress",
+    "ditto": "ditto",
+}
+
 THRESHOLDS = {"os_accuracy": 1.0, "windows_tool_accuracy": 0.90}
 
 UNKNOWN, AMBIGUOUS, ERROR = "UNKNOWN", "AMBIGUOUS", "ERROR"
@@ -357,8 +377,24 @@ def ground_truth(run: Dict[str, Any], sample: Dict[str, Any], labels: Iterable[s
             tool_id=None,
             source=AUTHOR_LABEL_BASIS,
         )
-    host = (run.get("environment") or {}).get("os")
+    environment = run.get("environment") or {}
+    host = environment.get("os")
     tool_id = sample.get("tool_id")
+    if run.get("set") == HELDOUT_SET:
+        recorded = environment.get("os_label")
+        os_name = recorded if recorded in HELDOUT_OS_LABELS else None
+        application = HELDOUT_TOOL_LABELS.get(tool_id) if isinstance(tool_id, str) else None
+        return Truth(
+            os=os_name,
+            application=application or tool_id,
+            in_catalog=(
+                os_name is not None
+                and application is not None
+                and label_of(os_name, application) in set(labels)
+            ),
+            host_os_recorded=host,
+            tool_id=tool_id,
+        )
     os_name = OS_LABELS.get(host) if isinstance(host, str) else None
     tool = sample.get("tool") if isinstance(sample.get("tool"), dict) else {}
     application = TOOL_LABELS.get(tool_id) or tool.get("application") or tool_id

@@ -289,6 +289,109 @@ def test_linux_host_is_not_relabelled_ubuntu(tmp_path):
     assert row.os_outcome == "truth_os_unmapped"
 
 
+def heldout_run(run_id, samples, os_name, os_label):
+    """A run as scripts/generate_heldout.py records it (set, os and os_label)."""
+    environment = {"os": os_name, "os_label": os_label}
+    return {"run_id": run_id, "set": "heldout", "environment": environment, "samples": samples}
+
+
+def heldout_sample(data_dir, run_id, tool_id, application, payload):
+    record = sample(data_dir, run_id, tool_id, tool_id, payload)
+    record["tool"] = {"application": application, "version": "1.0"}
+    return record
+
+
+def test_heldout_truth_uses_the_recorded_os_label_and_application(tmp_path):
+    d = tmp_path
+    runs = [
+        heldout_run(
+            "run-w",
+            [
+                heldout_sample(d, "run-w", "winzip", "WinZip", b"WZ"),
+                heldout_sample(d, "run-w", "compressed_folder", "Compressed folder", b"CF"),
+                heldout_sample(d, "run-w", "powershell7", "PowerShell Compress-Archive", b"P7"),
+            ],
+            "Windows",
+            "Windows",
+        ),
+        heldout_run(
+            "run-u",
+            [
+                heldout_sample(d, "run-u", "zip", "zip", b"UZ"),
+                heldout_sample(d, "run-u", "compress", "Compress", b"UC"),
+            ],
+            "Linux",
+            "Ubuntu",
+        ),
+        heldout_run(
+            "run-m",
+            [
+                heldout_sample(d, "run-m", "zip", "zip", b"MZ"),
+                heldout_sample(d, "run-m", "ditto", "ditto", b"MD"),
+            ],
+            "Darwin",
+            "macOS",
+        ),
+    ]
+    predictor = stub({key: [] for key in (b"WZ", b"CF", b"P7", b"UZ", b"UC", b"MZ", b"MD")})
+    results = ev.evaluate_samples(ev.load_catalogue(write_catalogue(d, runs)), d, predictor)
+    truth = {(r.run_id, r.tool_id): r.truth for r in results}
+    assert truth[("run-w", "winzip")].label == "Windows/WinZip"
+    assert truth[("run-w", "compressed_folder")].label == "Windows/Compressed folder"
+    assert truth[("run-u", "zip")].label == "Ubuntu/zip"
+    assert truth[("run-u", "compress")].label == "Ubuntu/Compress"
+    assert truth[("run-m", "zip")].label == "macOS/zip"
+    for key in [("run-w", "winzip"), ("run-u", "compress"), ("run-m", "zip")]:
+        assert truth[key].in_catalog is True and truth[key].source == "invocation_provenance"
+    # PowerShell (paper catalog) and ditto (both catalogs) stay out of catalog, unrelabelled.
+    assert truth[("run-w", "powershell7")].in_catalog is False
+    assert truth[("run-w", "powershell7")].application == "PowerShell Compress-Archive"
+    assert truth[("run-m", "ditto")].in_catalog is False
+    assert truth[("run-m", "ditto")].os == "macOS"
+
+
+def test_heldout_application_labels_follow_the_generator():
+    spec_g = importlib.util.spec_from_file_location(
+        "generate_heldout_for_labels", ROOT / "scripts/generate_heldout.py"
+    )
+    generator = importlib.util.module_from_spec(spec_g)
+    spec_g.loader.exec_module(generator)
+    assert ev.HELDOUT_TOOL_LABELS == generator.APPLICATIONS
+    assert set(ev.HELDOUT_OS_LABELS) == {"Windows", "macOS", "Ubuntu"}
+
+
+def test_heldout_truth_ignores_a_recorded_label_it_does_not_know(tmp_path):
+    record = heldout_sample(tmp_path, "run-x", "zip", "zip", b"X")
+    runs = [heldout_run("run-x", [record], "Linux", None)]
+    row = ev.evaluate_samples(
+        ev.load_catalogue(write_catalogue(tmp_path, runs)), tmp_path, stub({b"X": []})
+    )[0]
+    assert row.truth.os is None and row.truth.in_catalog is False
+    assert row.os_outcome == "truth_os_unmapped"
+    # The sample says what it is; the evaluator never trusts an unknown recorded tool id.
+    record = heldout_sample(tmp_path, "run-y", "mystery", "WinZip", b"Y")
+    runs = [heldout_run("run-y", [record], "Windows", "Windows")]
+    row = ev.evaluate_samples(
+        ev.load_catalogue(write_catalogue(tmp_path, runs)), tmp_path, stub({b"Y": []})
+    )[0]
+    assert row.truth.in_catalog is False
+
+
+def test_non_heldout_runs_keep_the_development_labels(tmp_path):
+    """Development catalogues ignore os_label and the held-out tool ids (#22 section 3.3)."""
+    d = tmp_path
+    record = sample(d, "run-a", "wz", "winzip", b"W")
+    record["tool"] = {"application": "WinZip", "version": "1.0"}
+    linux = run("run-b", [sample(d, "run-b", "x", "7zip", b"L")], host="Linux")
+    linux["environment"]["os_label"] = "Ubuntu"
+    runs = [run("run-a", [record]), linux]
+    results = ev.evaluate_samples(
+        ev.load_catalogue(write_catalogue(d, runs)), d, stub({b"W": [], b"L": []})
+    )
+    assert results[0].truth.in_catalog is False
+    assert results[1].truth.os is None
+
+
 def test_catalogue_schema_validation(tmp_path):
     path = tmp_path / "metadata.json"
     path.write_text("{}", encoding="utf-8")
