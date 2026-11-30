@@ -1,0 +1,7 @@
+Chỉ tiêu,Giá trị công thức,Ghi chú
+Tổng số lượng,=SUM(B2:B4),Tổng hợp từ sheet TongHop
+Trung bình số lượng,=AVERAGE(B2:B4),Trung bình cộng 3 dòng mẫu
+Tổng chi tiết từ sheet ChiTiet,=ChiTiet!C5,Tham chiếu chéo sang sheet thứ hai
+Số lượng A,10,Dữ liệu đầu vào dòng 1
+Số lượng B,20,Dữ liệu đầu vào dòng 2
+Số lượng C,30,Dữ liệu đầu vào dòng 3
