@@ -452,3 +452,129 @@ class OOXMLClassifier:
             candidates=tuple(scored),
             features=features,
         )
+
+
+@dataclass(frozen=True)
+class OOXMLTamperingWarning:
+    """Single mismatch or multi-provenance warning with explicit evidence (#51)."""
+
+    code: str
+    message: str
+    basis: str
+
+
+@dataclass(frozen=True)
+class OOXMLTamperingReport:
+    """Tampering analysis result for an OOXML archive (#51)."""
+
+    tampering_suspected: bool
+    warnings: Tuple[OOXMLTamperingWarning, ...]
+    limitation_note: str = (
+        "Limitation: if an application rewrites the entire OOXML archive consistently, "
+        "no structural tampering trace may remain."
+    )
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize tampering report to a deterministic JSON-compatible dict."""
+        return {
+            "tampering_suspected": self.tampering_suspected,
+            "warnings": [
+                {"code": w.code, "message": w.message, "basis": w.basis} for w in self.warnings
+            ],
+            "limitation_note": self.limitation_note,
+        }
+
+
+def _normalize_app_family(application: Optional[str]) -> Optional[str]:
+    if not application:
+        return None
+    low = application.lower()
+    if "microsoft" in low or "word" in low or "excel" in low or "powerpoint" in low:
+        return "Microsoft Office"
+    if "libreoffice" in low or "openoffice" in low:
+        return "LibreOffice"
+    if "google" in low:
+        return "Google Docs/Sheets"
+    if "wps" in low or "kingsoft" in low:
+        return "WPS Office"
+    if "python" in low or "openpyxl" in low:
+        return "python-docx/openpyxl"
+    return application.strip()
+
+
+class OOXMLTamperingDetector:
+    """Detect structural vs semantic mismatches and multi-source entry traces (#51)."""
+
+    def analyze(
+        self,
+        features: OOXMLFeatureVector,
+        classification: Optional[OOXMLClassificationResult] = None,
+    ) -> OOXMLTamperingReport:
+        """Analyze OOXML features and optional classification for tampering signals."""
+        if not features.is_opc_package:
+            return OOXMLTamperingReport(tampering_suspected=False, warnings=())
+
+        warnings: List[OOXMLTamperingWarning] = []
+        cls = classification or OOXMLClassifier().classify(features)
+
+        claimed_raw = features.semantic_metadata.application
+        claimed_family = _normalize_app_family(claimed_raw)
+        if claimed_family and cls.predicted_software and claimed_family != cls.predicted_software:
+            warnings.append(
+                OOXMLTamperingWarning(
+                    code="app_xml_structure_mismatch",
+                    message=(
+                        f"docProps/app.xml claims '{claimed_raw}' ({claimed_family}), "
+                        f"but ZIP structure classifies as '{cls.predicted_software}'."
+                    ),
+                    basis=(
+                        f"semantic_metadata.application={claimed_raw!r}; "
+                        f"predicted_software={cls.predicted_software!r}"
+                    ),
+                )
+            )
+
+        if 63 in features.version_made_by_values or 0x000A in features.cdh_extra_field_ids:
+            warnings.append(
+                OOXMLTamperingWarning(
+                    code="archiver_repack_signature",
+                    message=(
+                        "Archive contains general-purpose archiver header traits "
+                        "(e.g., 7-Zip version_made_by=63 or NTFS extra field 0x000A)."
+                    ),
+                    basis=(
+                        f"version_made_by_values={list(features.version_made_by_values)}; "
+                        f"cdh_extra_field_ids={list(features.cdh_extra_field_ids)}"
+                    ),
+                )
+            )
+
+        if len(features.version_made_by_values) > 1:
+            warnings.append(
+                OOXMLTamperingWarning(
+                    code="mixed_version_made_by",
+                    message="Entries have heterogeneous version_made_by values across CDH.",
+                    basis=f"version_made_by_values={list(features.version_made_by_values)}",
+                )
+            )
+
+        if features.has_dos_epoch_1980 and not features.all_dos_epoch_1980:
+            warnings.append(
+                OOXMLTamperingWarning(
+                    code="mixed_dos_epoch_1980",
+                    message=(
+                        "Archive mixes fixed 1980-01-01 DOS timestamps with non-1980 timestamps, "
+                        "suggesting partial entry modification or repacking."
+                    ),
+                    basis=(
+                        f"has_dos_epoch_1980={features.has_dos_epoch_1980}; "
+                        f"all_dos_epoch_1980={features.all_dos_epoch_1980}; "
+                        f"timestamp_dispersion_seconds={features.timestamp_dispersion_seconds}"
+                    ),
+                )
+            )
+
+        return OOXMLTamperingReport(
+            tampering_suspected=bool(warnings),
+            warnings=tuple(warnings),
+        )
