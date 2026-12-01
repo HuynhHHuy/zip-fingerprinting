@@ -16,6 +16,7 @@ from zip_fingerprint.extractor import StructuralFeatureExtractor
 from zip_fingerprint.hasher import build_canonical_fingerprint
 from zip_fingerprint.parser import ZipBinaryParser
 from zip_fingerprint.observed_rules import get_observed_catalog, get_observed_rules
+from zip_fingerprint.ooxml import OOXMLClassifier, OOXMLFeatureExtractor
 from zip_fingerprint.provenance import ProvenanceTracker
 from zip_fingerprint.rules import get_all_rules
 
@@ -518,7 +519,58 @@ def build_parser() -> argparse.ArgumentParser:
     )
     comp_parser.add_argument("--output", "-o", type=str, help="Path to write output")
 
+    # Subcommand: ooxml
+    ooxml_parser = subparsers.add_parser(
+        "ooxml", help="Extract OPC features and classify authoring software of an OOXML file"
+    )
+    ooxml_parser.add_argument("file_path", type=str, help="Path to OOXML file (.docx/.xlsx/.pptx)")
+    ooxml_parser.add_argument(
+        "--format",
+        choices=["json", "text"],
+        default="json",
+        help="Output format (default: json)",
+    )
+    ooxml_parser.add_argument("--output", "-o", type=str, help="Path to write output")
+
     return parser
+
+
+def handle_ooxml(args: argparse.Namespace) -> int:
+    """Execute 'ooxml' subcommand."""
+    target = Path(args.file_path)
+    if not target.exists():
+        sys.stderr.write(f"Error: Target OOXML file does not exist: '{args.file_path}'\n")
+        return 1
+    if not target.is_file():
+        sys.stderr.write(f"Error: Target path is not a regular file: '{args.file_path}'\n")
+        return 1
+
+    try:
+        features = OOXMLFeatureExtractor(target).extract()
+        result = OOXMLClassifier().classify(features)
+        if args.format == "json":
+            output_str = json.dumps(result.to_dict(), indent=2) + "\n"
+        else:
+            lines = [
+                f"File: {features.file_path}",
+                f"OPC Package: {features.is_opc_package} (type: {features.document_type})",
+                f"Status: {result.status}",
+                f"Predicted Software: {result.predicted_software or 'None'}",
+                f"Note: {result.score_note}",
+                "Candidates:",
+            ]
+            for cand in result.candidates:
+                lines.append(
+                    f"  - {cand.software}: score={cand.score:.4f} (source: {cand.rule_source})"
+                )
+            output_str = "\n".join(lines) + "\n"
+        return _write_output(target, args.output, output_str)
+    except ZipFingerprintError as exc:
+        sys.stderr.write(f"Error parsing OOXML file '{args.file_path}': {exc}\n")
+        return 1
+    except Exception as exc:
+        sys.stderr.write(f"Unexpected error: {exc}\n")
+        return 1
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -540,6 +592,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return handle_decompress_check(args)
     elif args.subcommand == "compare":
         return handle_compare(args)
+    elif args.subcommand == "ooxml":
+        return handle_ooxml(args)
     else:
         sys.stderr.write(f"Error: Unknown subcommand '{args.subcommand}'.\n")
         return 1
