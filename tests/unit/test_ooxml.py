@@ -15,6 +15,7 @@ from zip_fingerprint.ooxml import (
     OOXMLClassifier,
     OOXMLFeatureExtractor,
     OOXMLRule,
+    OOXMLTamperingDetector,
 )
 from zip_fingerprint.parser import ZipBinaryParser
 
@@ -233,3 +234,49 @@ def test_cli_ooxml_json_text_output_and_errors(
     rc_alias = cli_main(["ooxml", str(archive), "--output", str(archive)])
     assert rc_alias == 1
     assert "must not be an input ZIP" in capsys.readouterr().err
+
+
+def test_tampering_detector_flags_zipfile_repack_and_spoofed_app_xml(tmp_path: Path) -> None:
+    # Scenario (a)/(c): python zipfile structure while docProps/app.xml claims Microsoft Word.
+    archive = _write_opc_package(tmp_path / "repacked_zipfile.docx")
+    vec = OOXMLFeatureExtractor(archive).extract()
+    report = OOXMLTamperingDetector().analyze(vec)
+    assert report.tampering_suspected is True
+    codes = {w.code for w in report.warnings}
+    assert "app_xml_structure_mismatch" in codes
+    assert all(w.basis for w in report.warnings)
+    assert "rewrites the entire OOXML archive consistently" in report.limitation_note
+
+
+def test_tampering_detector_flags_archiver_repack_and_mixed_timestamps(tmp_path: Path) -> None:
+    # Scenario (b): 7-Zip-like NTFS 0x000A extra field + mixed 1980 / 2026 timestamps.
+    ntfs_extra = struct.pack("<HH", 0x000A, 4) + b"\x00\x00\x00\x00"
+    ts = (
+        (1980, 1, 1, 0, 0, 0),
+        (1980, 1, 1, 0, 0, 0),
+        (2026, 12, 1, 10, 0, 0),
+        (2026, 12, 1, 10, 0, 2),
+    )
+    archive = _write_opc_package(tmp_path / "repacked_7zip.docx", timestamps=ts, extra=ntfs_extra)
+    vec = OOXMLFeatureExtractor(archive).extract()
+    report = OOXMLTamperingDetector().analyze(vec)
+    assert report.tampering_suspected is True
+    codes = {w.code for w in report.warnings}
+    assert "archiver_repack_signature" in codes
+    assert "mixed_dos_epoch_1980" in codes
+
+
+def test_tampering_detector_clean_when_consistent_rewrite(tmp_path: Path) -> None:
+    # Consistent python-docx-like structure + matching app.xml -> no trace detected.
+    py_app = (
+        b'<?xml version="1.0" encoding="UTF-8"?>'
+        b"<Properties "
+        b'xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
+        b"<Application>python-docx</Application>"
+        b"</Properties>"
+    )
+    archive = _write_opc_package(tmp_path / "consistent.docx", app_xml=py_app)
+    vec = OOXMLFeatureExtractor(archive).extract()
+    report = OOXMLTamperingDetector().analyze(vec)
+    assert report.tampering_suspected is False
+    assert report.warnings == ()

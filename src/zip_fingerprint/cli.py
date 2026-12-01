@@ -16,7 +16,11 @@ from zip_fingerprint.extractor import StructuralFeatureExtractor
 from zip_fingerprint.hasher import build_canonical_fingerprint
 from zip_fingerprint.parser import ZipBinaryParser
 from zip_fingerprint.observed_rules import get_observed_catalog, get_observed_rules
-from zip_fingerprint.ooxml import OOXMLClassifier, OOXMLFeatureExtractor
+from zip_fingerprint.ooxml import (
+    OOXMLClassifier,
+    OOXMLFeatureExtractor,
+    OOXMLTamperingDetector,
+)
 from zip_fingerprint.provenance import ProvenanceTracker
 from zip_fingerprint.rules import get_all_rules
 
@@ -548,8 +552,11 @@ def handle_ooxml(args: argparse.Namespace) -> int:
     try:
         features = OOXMLFeatureExtractor(target).extract()
         result = OOXMLClassifier().classify(features)
+        tampering = OOXMLTamperingDetector().analyze(features, result)
         if args.format == "json":
-            output_str = json.dumps(result.to_dict(), indent=2) + "\n"
+            payload = result.to_dict()
+            payload["tampering"] = tampering.to_dict()
+            output_str = json.dumps(payload, indent=2) + "\n"
         else:
             lines = [
                 f"File: {features.file_path}",
@@ -563,6 +570,10 @@ def handle_ooxml(args: argparse.Namespace) -> int:
                 lines.append(
                     f"  - {cand.software}: score={cand.score:.4f} (source: {cand.rule_source})"
                 )
+            lines.append(f"Tampering Suspected: {tampering.tampering_suspected}")
+            for warn in tampering.warnings:
+                lines.append(f"  - [{warn.code}] {warn.message} (basis: {warn.basis})")
+            lines.append(f"Limitation: {tampering.limitation_note}")
             output_str = "\n".join(lines) + "\n"
         return _write_output(target, args.output, output_str)
     except ZipFingerprintError as exc:
