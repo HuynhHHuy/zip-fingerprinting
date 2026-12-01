@@ -280,3 +280,20 @@ def test_tampering_detector_clean_when_consistent_rewrite(tmp_path: Path) -> Non
     report = OOXMLTamperingDetector().analyze(vec)
     assert report.tampering_suspected is False
     assert report.warnings == ()
+
+
+def test_tampering_detector_recognizes_openpyxl_microsoft_compatible_app_string(
+    tmp_path: Path,
+) -> None:
+    openpyxl_app = (
+        b'<?xml version="1.0" encoding="UTF-8"?>'
+        b"<Properties "
+        b'xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
+        b"<Application>Microsoft Excel Compatible / Openpyxl 3.1.5</Application>"
+        b"</Properties>"
+    )
+    archive = _write_opc_package(tmp_path / "openpyxl.xlsx", doc_dir="xl", app_xml=openpyxl_app)
+    vec = OOXMLFeatureExtractor(archive).extract()
+    report = OOXMLTamperingDetector().analyze(vec)
+    assert report.tampering_suspected is False
+    assert report.warnings == ()

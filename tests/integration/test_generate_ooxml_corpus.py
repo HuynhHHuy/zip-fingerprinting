@@ -136,3 +136,15 @@ def test_cli_runs_and_writes_atomic_metadata(tmp_path: Path) -> None:
     assert (tmp_path / "ooxml_metadata.json").is_file()
     catalogue = json.loads((tmp_path / "ooxml_metadata.json").read_text(encoding="utf-8"))
     assert schema_mod.validate_catalogue(catalogue, root=ROOT) == []
+
+
+def test_ms_office_com_timeout_returns_failed_result(tmp_path: Path, monkeypatch: object) -> None:
+    monkeypatch.setattr(gen_mod.platform, "system", lambda: "Windows")  # type: ignore[attr-defined]
+
+    def fake_timeout(*args: object, **kwargs: object) -> object:
+        raise subprocess.TimeoutExpired(cmd=["powershell"], timeout=120)
+
+    monkeypatch.setattr(gen_mod.subprocess, "run", fake_timeout)  # type: ignore[attr-defined]
+    res = gen_mod._run_ms_office_com("ms_word", 1, tmp_path / "out.docx")
+    assert res["status"] == "failed"
+    assert "timed out" in res["reason"]

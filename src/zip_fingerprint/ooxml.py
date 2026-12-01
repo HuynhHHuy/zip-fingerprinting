@@ -489,16 +489,16 @@ def _normalize_app_family(application: Optional[str]) -> Optional[str]:
     if not application:
         return None
     low = application.lower()
-    if "microsoft" in low or "word" in low or "excel" in low or "powerpoint" in low:
-        return "Microsoft Office"
+    if "python" in low or "openpyxl" in low:
+        return "python-docx/openpyxl"
     if "libreoffice" in low or "openoffice" in low:
         return "LibreOffice"
     if "google" in low:
         return "Google Docs/Sheets"
     if "wps" in low or "kingsoft" in low:
         return "WPS Office"
-    if "python" in low or "openpyxl" in low:
-        return "python-docx/openpyxl"
+    if "microsoft" in low or "word" in low or "excel" in low or "powerpoint" in low:
+        return "Microsoft Office"
     return application.strip()
 
 
