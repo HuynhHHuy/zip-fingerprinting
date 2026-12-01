@@ -1,0 +1,21 @@
+[Tiêu đề]
+Báo cáo thử nghiệm dấu vân tay tài liệu OOXML
+
+[Tác giả]
+Nhom10
+
+[Mục 1: Giới thiệu mẫu chuẩn]
+Tài liệu này là văn bản nguồn trung tính dùng cho nghiên cứu nhận diện phần mềm tạo tệp OOXML.
+Nội dung chứa chữ tiếng Việt có dấu đầy đủ: ă, â, đ, ê, ô, ơ, ư và các dấu thanh huyền, sắc, hỏi, ngã, nặng.
+
+[Đoạn văn 2]
+Mỗi phần mềm soạn thảo nhập cùng một tiêu đề, hai đoạn văn, bảng dữ liệu 3x3 và ảnh minh họa cố định từ scripts/fixtures/corpus.jpg.
+
+[Bảng 3x3: Danh mục thành phần]
+Thành phần | Định dạng | Ghi chú
+Văn bản | Tiếng Việt NFC | Kiểm tra mã hóa ký tự
+Bảng dữ liệu | 3 hàng x 3 cột | Đối chiếu cấu trúc XML
+Ảnh nhúng | JPEG 16x16 | Fixture nội bộ corpus.jpg
+
+[Ảnh minh họa]
+scripts/fixtures/corpus.jpg

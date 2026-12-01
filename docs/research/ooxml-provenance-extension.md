@@ -74,18 +74,19 @@ Nghiên cứu mở rộng này tập trung vào 5 hệ sinh thái phần mềm v
 
 ---
 
-## 4. Ma Trận Đặc Trưng Dấu Vân Tay Dự Kiến Cho OOXML
+## 4. Danh Sách Giả Thuyết Chưa Kiểm (H1–H6)
 
-Dựa trên khảo sát cấu trúc nhị phân của các file tài liệu mẫu, ma trận phân loại sẽ khai thác 6 chiều đặc trưng cốt lõi:
+> [!NOTE]
+> Các mục `H1`–`H6` dưới đây là **giả thuyết nghiên cứu chưa được kiểm chứng thực nghiệm** trên bộ mẫu OOXML. Không coi các giả thuyết này là kết quả đã đo cho tới khi hoàn thành thu thập bộ mẫu (`#47`, `#48`) và trích xuất thực tế (`#49`, `#50`). Quy trình tạo mẫu chuẩn hóa xem tại [`docs/research/ooxml-corpus-protocol.md`](ooxml-corpus-protocol.md).
 
-| Tiêu chí Nhận diện (Identifier) | Microsoft Office (Desktop) | LibreOffice Writer | Google Docs (Export docx) | WPS Office | Thư viện Tự động (python-docx) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Vị trí entry `[Content_Types].xml`** | Cố định là entry đầu tiên | Cố định là entry đầu tiên | Thường không đứng đầu | Cố định đầu tiên | Đứng đầu |
-| **Sự hiện diện Data Descriptor** | Thường **KHÔNG CÓ** | Thường **KHÔNG CÓ** | **CÓ TỒN TẠI** (`0x08074B50`) | Không có | Không có |
-| **Thứ tự các thư mục con** | `_rels/` $\rightarrow$ `docProps/` $\rightarrow$ `word/` | `word/` $\rightarrow$ `_rels/` $\rightarrow$ `docProps/` | Phụ thuộc luồng nén | Tương tự Office | Theo thứ tự thêm vào |
-| **Đặc trưng Extra Fields** | Không có Extra Field ở LFH | Có thể có trường `0x5455` trên Linux | Không có | Không có | Không có |
-| **Tính đồng nhất của Timestamp** | Mọi entry bên trong có timestamp khác nhau (thời điểm ghi đĩa) | Timestamp các entry có thể đồng nhất | Tất cả entry có **timestamp hoàn toàn giống nhau** | Timestamp khác nhau | Thường lấy giờ hệ thống hiện tại |
-| **Mức nén Compression Method** | Deflate (Method 8, Normal) | Deflate (Method 8, Maximum) | Deflate (Method 8) | Deflate | Deflate |
+- **H1 — Vị trí `[Content_Types].xml` trong bảng mục lục ZIP:** Một số trình tạo gói OOXML cục bộ (desktop hoặc thư viện tạo danh sách phần tử trước) có thể đặt `[Content_Types].xml` ở vị trí đầu tiên, trong khi một số bộ xuất trực tuyến/streaming có thể đặt ở vị trí khác.
+- **H2 — Sự hiện diện của Data Descriptor (`0x08074B50` / GP flag bit 3):** Các bộ xuất tài liệu theo luồng (streaming writer, ví dụ xuất từ đám mây) có thể bật cờ Data Descriptor thay vì ghi trước CRC và kích thước nén trong Local File Header, khác với các trình ghi có seek trực tiếp trên đĩa.
+- **H3 — Thứ tự tương đối của các nhóm entry OPC:** Thứ tự xuất hiện của `[Content_Types].xml`, `_rels/`, `docProps/`, và thư mục nội dung (`word/` hoặc `xl/`) có thể mang dấu vết đặc trưng cho từng engine đóng gói.
+- **H4 — Extra Fields và phiên bản trong header (`LFH`/`CDH`):** Các trường `version_made_by`, `extract_version`, và sự xuất hiện hoặc vắng mặt của extra fields (`0x000A`, `0x5455`, `0x7875`) có thể giúp phân biệt hệ điều hành và thư viện nén nền tảng tạo tài liệu.
+- **H5 — Độ phân tán và mốc thời gian MS-DOS nội bộ:** Một số phần mềm có thể ghi cùng một mốc thời gian (hoặc mốc cố định `1980-01-01`) cho mọi entry trong gói, trong khi phần mềm khác ghi theo thời điểm sinh từng phần tử hoặc theo múi giờ cục bộ.
+- **H6 — Phương thức nén và cờ tùy chọn Deflate (`gp_bit_flag & 0x0006`):** Mức nén mặc định (Normal/Maximum/Fast trong Deflate method 8 hoặc Store method 0 cho một số entry như ảnh) có thể khác nhau giữa các ứng dụng soạn thảo.
+
+*(Lưu ý đối chiếu ngữ nghĩa: `docProps/app.xml` như `<Application>` và `<AppVersion>` là metadata dễ bị sửa đổi và chỉ dùng để đối chiếu chéo với các đặc trưng cấu trúc H1–H6, không dùng làm bằng chứng nguồn gốc duy nhất.)*
 
 ---
 

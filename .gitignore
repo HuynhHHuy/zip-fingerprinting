@@ -53,6 +53,10 @@ data/ground_truth/*.zip
 data/ground_truth/run-*/
 data/modified_samples/*.zip
 data/modified_samples/run-*/
+data/ooxml_corpus/run-*/
+data/ooxml_corpus/*.docx
+data/ooxml_corpus/*.xlsx
+data/ooxml_corpus/*.pptx
 results/decompression_profiles/run-*/
 data/templates/temp_*
 data/templates/set1/
