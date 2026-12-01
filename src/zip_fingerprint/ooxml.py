@@ -249,3 +249,206 @@ class OOXMLFeatureExtractor:
             all_dos_epoch_1980=all_epoch_1980,
             semantic_metadata=semantic,
         )
+
+
+@dataclass(frozen=True)
+class OOXMLRule:
+    """Heuristic structural rule for identifying OOXML authoring software (#50)."""
+
+    software: str
+    source: str
+    has_data_descriptor: Optional[bool] = None
+    content_types_first: Optional[bool] = None
+    all_dos_epoch_1980: Optional[bool] = None
+    timestamps_identical: Optional[bool] = None
+    expected_lfh_extra_ids: Optional[Tuple[int, ...]] = None
+    expected_deflate_gp_flags: Optional[Tuple[int, ...]] = None
+
+
+@dataclass(frozen=True)
+class OOXMLCandidate:
+    """Single scored software candidate from OOXMLClassifier."""
+
+    software: str
+    score: float
+    matched_signals: Tuple[str, ...]
+    mismatched_signals: Tuple[str, ...]
+    rule_source: str
+
+
+@dataclass(frozen=True)
+class OOXMLClassificationResult:
+    """Deterministic classification result for an OOXML package."""
+
+    status: str  # "classified", "ambiguous", "unknown", "not_opc"
+    predicted_software: Optional[str]
+    candidates: Tuple[OOXMLCandidate, ...]
+    features: OOXMLFeatureVector
+    score_note: str = "Heuristic rule score (0.0-1.0); not a calibrated probability."
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize classification result to a deterministic JSON-compatible dict."""
+        return {
+            "status": self.status,
+            "predicted_software": self.predicted_software,
+            "score_note": self.score_note,
+            "candidates": [
+                {
+                    "software": c.software,
+                    "score": c.score,
+                    "matched_signals": list(c.matched_signals),
+                    "mismatched_signals": list(c.mismatched_signals),
+                    "rule_source": c.rule_source,
+                }
+                for c in self.candidates
+            ],
+            "features": self.features.to_dict(),
+        }
+
+
+DEFAULT_OOXML_RULES: Tuple[OOXMLRule, ...] = (
+    OOXMLRule(
+        software="Google Docs/Sheets",
+        source="hypothesis:H1,H2,H5 (docs/research/ooxml-provenance-extension.md)",
+        has_data_descriptor=True,
+        content_types_first=False,
+        timestamps_identical=True,
+    ),
+    OOXMLRule(
+        software="Microsoft Office",
+        source="hypothesis:H1,H2,H4,H5 (docs/research/ooxml-provenance-extension.md)",
+        has_data_descriptor=False,
+        content_types_first=True,
+        all_dos_epoch_1980=True,
+        expected_lfh_extra_ids=(),
+    ),
+    OOXMLRule(
+        software="LibreOffice",
+        source="hypothesis:H1,H2,H4,H6 (docs/research/ooxml-provenance-extension.md)",
+        has_data_descriptor=False,
+        content_types_first=True,
+        all_dos_epoch_1980=False,
+        expected_deflate_gp_flags=(2,),
+    ),
+    OOXMLRule(
+        software="python-docx/openpyxl",
+        source="hypothesis:H1,H2,H4,H6 (docs/research/ooxml-provenance-extension.md)",
+        has_data_descriptor=False,
+        content_types_first=True,
+        all_dos_epoch_1980=False,
+        expected_lfh_extra_ids=(),
+        expected_deflate_gp_flags=(0,),
+    ),
+)
+
+
+class OOXMLClassifier:
+    """Rule-based OOXML software classifier keeping ties as ambiguous (#50)."""
+
+    def __init__(
+        self,
+        rules: Tuple[OOXMLRule, ...] = DEFAULT_OOXML_RULES,
+        min_score: float = 0.5,
+    ) -> None:
+        self._rules = rules
+        self._min_score = min_score
+
+    def _score_rule(self, rule: OOXMLRule, features: OOXMLFeatureVector) -> OOXMLCandidate:
+        matched: List[str] = []
+        mismatched: List[str] = []
+
+        checks: List[Tuple[str, bool]] = []
+        if rule.has_data_descriptor is not None:
+            checks.append(
+                (
+                    f"has_data_descriptor={rule.has_data_descriptor}",
+                    features.has_data_descriptor == rule.has_data_descriptor,
+                )
+            )
+        if rule.content_types_first is not None:
+            checks.append(
+                (
+                    f"content_types_first={rule.content_types_first}",
+                    features.content_types_first == rule.content_types_first,
+                )
+            )
+        if rule.all_dos_epoch_1980 is not None:
+            checks.append(
+                (
+                    f"all_dos_epoch_1980={rule.all_dos_epoch_1980}",
+                    features.all_dos_epoch_1980 == rule.all_dos_epoch_1980,
+                )
+            )
+        if rule.timestamps_identical is not None:
+            checks.append(
+                (
+                    f"timestamps_identical={rule.timestamps_identical}",
+                    features.timestamps_identical == rule.timestamps_identical,
+                )
+            )
+        if rule.expected_lfh_extra_ids is not None:
+            checks.append(
+                (
+                    f"lfh_extra_field_ids={list(rule.expected_lfh_extra_ids)}",
+                    features.lfh_extra_field_ids == rule.expected_lfh_extra_ids,
+                )
+            )
+        if rule.expected_deflate_gp_flags is not None:
+            checks.append(
+                (
+                    f"deflate_gp_flags={list(rule.expected_deflate_gp_flags)}",
+                    features.deflate_gp_flags == rule.expected_deflate_gp_flags,
+                )
+            )
+
+        for label, ok in checks:
+            if ok:
+                matched.append(label)
+            else:
+                mismatched.append(label)
+
+        score = round(len(matched) / len(checks), 4) if checks else 0.0
+        return OOXMLCandidate(
+            software=rule.software,
+            score=score,
+            matched_signals=tuple(matched),
+            mismatched_signals=tuple(mismatched),
+            rule_source=rule.source,
+        )
+
+    def classify(self, features: OOXMLFeatureVector) -> OOXMLClassificationResult:
+        """Classify an OOXMLFeatureVector; ties remain ambiguous."""
+        if not features.is_opc_package:
+            return OOXMLClassificationResult(
+                status="not_opc",
+                predicted_software=None,
+                candidates=(),
+                features=features,
+            )
+
+        scored = [self._score_rule(rule, features) for rule in self._rules]
+        scored.sort(key=lambda c: (-c.score, c.software))
+        if not scored or scored[0].score < self._min_score:
+            return OOXMLClassificationResult(
+                status="unknown",
+                predicted_software=None,
+                candidates=tuple(scored),
+                features=features,
+            )
+
+        top_score = scored[0].score
+        top_matches = [c for c in scored if c.score == top_score]
+        if len(top_matches) > 1:
+            return OOXMLClassificationResult(
+                status="ambiguous",
+                predicted_software=None,
+                candidates=tuple(scored),
+                features=features,
+            )
+
+        return OOXMLClassificationResult(
+            status="classified",
+            predicted_software=top_matches[0].software,
+            candidates=tuple(scored),
+            features=features,
+        )

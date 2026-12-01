@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import struct
 import zipfile
 
 import pytest
 
-from zip_fingerprint.ooxml import MAX_XML_BYTES, OOXMLFeatureExtractor
+from zip_fingerprint.cli import main as cli_main
+from zip_fingerprint.ooxml import (
+    MAX_XML_BYTES,
+    OOXMLClassifier,
+    OOXMLFeatureExtractor,
+    OOXMLRule,
+)
 from zip_fingerprint.parser import ZipBinaryParser
 
 
@@ -165,3 +172,64 @@ def test_extract_is_deterministic_and_accepts_zip_archive_record(tmp_path: Path)
         record = parser.parse()
     vec_rec = OOXMLFeatureExtractor(record).extract()
     assert vec_rec == vec_a
+
+
+def test_classifier_identifies_unique_top_candidate_and_records_source(tmp_path: Path) -> None:
+    archive = _write_opc_package(tmp_path / "pydocx.docx")
+    vec = OOXMLFeatureExtractor(archive).extract()
+    res = OOXMLClassifier().classify(vec)
+    assert res.status == "classified"
+    assert res.predicted_software == "python-docx/openpyxl"
+    assert "not a calibrated probability" in res.score_note
+    assert all(c.rule_source for c in res.candidates)
+
+
+def test_classifier_keeps_ties_as_ambiguous(tmp_path: Path) -> None:
+    archive = _write_opc_package(tmp_path / "tie.docx")
+    vec = OOXMLFeatureExtractor(archive).extract()
+    tied_rules = (
+        OOXMLRule(software="ToolA", source="test-rule-a", content_types_first=True),
+        OOXMLRule(software="ToolB", source="test-rule-b", content_types_first=True),
+    )
+    res = OOXMLClassifier(rules=tied_rules).classify(vec)
+    assert res.status == "ambiguous"
+    assert res.predicted_software is None
+    assert len(res.candidates) == 2
+
+
+def test_classifier_returns_not_opc_for_plain_zip(tmp_path: Path) -> None:
+    plain = tmp_path / "plain.zip"
+    with zipfile.ZipFile(plain, "w") as zf:
+        zf.writestr("a.txt", b"hello")
+    vec = OOXMLFeatureExtractor(plain).extract()
+    res = OOXMLClassifier().classify(vec)
+    assert res.status == "not_opc"
+    assert res.predicted_software is None
+    assert res.candidates == ()
+
+
+def test_cli_ooxml_json_text_output_and_errors(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    archive = _write_opc_package(tmp_path / "cli.docx")
+    out_json = tmp_path / "report.json"
+
+    rc_json = cli_main(["ooxml", str(archive), "--format", "json", "--output", str(out_json)])
+    assert rc_json == 0
+    payload = json.loads(out_json.read_text(encoding="utf-8"))
+    assert payload["status"] == "classified"
+    assert payload["predicted_software"] == "python-docx/openpyxl"
+
+    rc_text = cli_main(["ooxml", str(archive), "--format", "text"])
+    assert rc_text == 0
+    captured = capsys.readouterr()
+    assert "Predicted Software: python-docx/openpyxl" in captured.out
+    assert captured.err == ""
+
+    rc_missing = cli_main(["ooxml", str(tmp_path / "missing.docx")])
+    assert rc_missing == 1
+    assert "does not exist" in capsys.readouterr().err
+
+    rc_alias = cli_main(["ooxml", str(archive), "--output", str(archive)])
+    assert rc_alias == 1
+    assert "must not be an input ZIP" in capsys.readouterr().err
