@@ -207,36 +207,53 @@ def _run_ms_office_com(tool_id: str, sample_index: int, out_file: Path) -> Dict[
         }
     is_word = tool_id == "ms_word"
     prog_id = "Word.Application" if is_word else "Excel.Application"
-    src_file = SOURCES_DIR / ("document.fodt" if is_word else "workbook.fods")
+    src_file = (SOURCES_DIR / ("document.fodt" if is_word else "workbook.fods")).resolve()
     out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_abs = out_file.resolve()
 
     if is_word:
         ps_script = (
-            "$ErrorActionPreference='Stop';"
+            "$ErrorActionPreference='Stop';$app=$null;$doc=$null;"
+            "try {"
             f"$app = New-Object -ComObject {prog_id};"
-            "$app.Visible = $false; $app.UserName = 'Nhom10';"
+            f"$app.Visible = $false; $app.DisplayAlerts = 0; $app.UserName = '{NEUTRAL_AUTHOR}';"
             "Write-Output $app.Version;"
-            f"$doc = $app.Documents.Open('{src_file}');"
+            f"$doc = $app.Documents.Open('{src_file}', $false, $true);"
             f"$doc.BuiltInDocumentProperties('Author').Value = '{NEUTRAL_AUTHOR}';"
             f"$doc.Paragraphs.Add().Range.Text = 'Sample #{sample_index:02d}';"
-            f"$doc.SaveAs2('{out_file}', 16);"
-            "$doc.Close($false); $app.Quit();"
+            f"$doc.SaveAs2('{out_abs}', 16);"
+            "} finally {"
+            "if ($doc) { $doc.Close($false) }; if ($app) { $app.Quit() }"
+            "}"
         )
     else:
         ps_script = (
-            "$ErrorActionPreference='Stop';"
+            "$ErrorActionPreference='Stop';$app=$null;$wb=$null;"
+            "try {"
             f"$app = New-Object -ComObject {prog_id};"
             "$app.Visible = $false; $app.DisplayAlerts = $false;"
             f"$app.UserName = '{NEUTRAL_AUTHOR}';"
             "Write-Output $app.Version;"
-            f"$wb = $app.Workbooks.Open('{src_file}');"
+            f"$wb = $app.Workbooks.Open('{src_file}', 0, $true);"
             f"$wb.BuiltinDocumentProperties('Author').Value = '{NEUTRAL_AUTHOR}';"
             f"$wb.Worksheets.Item(1).Cells.Item(8, 1).Value2 = 'Sample #{sample_index:02d}';"
-            f"$wb.SaveAs('{out_file}', 51);"
-            "$wb.Close($false); $app.Quit();"
+            f"$wb.SaveAs('{out_abs}', 51);"
+            "} finally {"
+            "if ($wb) { $wb.Close($false) }; if ($app) { $app.Quit() }"
+            "}"
         )
     argv = ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script]
-    proc = subprocess.run(argv, capture_output=True, text=True, timeout=120, check=False)
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=120, check=False)
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "status": "failed",
+            "version": "unknown",
+            "argv": argv,
+            "stdout": str(exc.stdout or ""),
+            "stderr": str(exc.stderr or ""),
+            "reason": "COM automation timed out after 120s.",
+        }
     if proc.returncode != 0 or not out_file.is_file():
         stderr_low = (proc.stderr or "").lower()
         if "retrieving the com class factory" in stderr_low or "cannot load com" in stderr_low:
