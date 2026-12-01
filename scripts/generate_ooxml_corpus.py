@@ -207,9 +207,9 @@ def _run_ms_office_com(tool_id: str, sample_index: int, out_file: Path) -> Dict[
         }
     is_word = tool_id == "ms_word"
     prog_id = "Word.Application" if is_word else "Excel.Application"
-    src_file = (SOURCES_DIR / ("document.fodt" if is_word else "workbook.fods")).resolve()
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_abs = out_file.resolve()
+    img_abs = CORPUS_JPG.resolve()
 
     if is_word:
         ps_script = (
@@ -218,9 +218,23 @@ def _run_ms_office_com(tool_id: str, sample_index: int, out_file: Path) -> Dict[
             f"$app = New-Object -ComObject {prog_id};"
             f"$app.Visible = $false; $app.DisplayAlerts = 0; $app.UserName = '{NEUTRAL_AUTHOR}';"
             "Write-Output $app.Version;"
-            f"$doc = $app.Documents.Open('{src_file}', $false, $true);"
-            f"$doc.BuiltInDocumentProperties('Author').Value = '{NEUTRAL_AUTHOR}';"
-            f"$doc.Paragraphs.Add().Range.Text = 'Sample #{sample_index:02d}';"
+            "$doc = $app.Documents.Add();"
+            f'$doc.Content.Text = "Báo cáo thử nghiệm OOXML #{sample_index:02d}`r`n'
+            'Tiếng Việt NFC: ă, â, đ, ê, ô, ơ, ư.`r`n";'
+            "$rng = $doc.Paragraphs.Add().Range;"
+            "$tbl = $doc.Tables.Add($rng, 3, 3);"
+            "$tbl.Cell(1,1).Range.Text='Thành phần';"
+            "$tbl.Cell(1,2).Range.Text='Định dạng';"
+            "$tbl.Cell(1,3).Range.Text='Ghi chú';"
+            "$tbl.Cell(2,1).Range.Text='Văn bản';"
+            "$tbl.Cell(2,2).Range.Text='Tiếng Việt NFC';"
+            f"$tbl.Cell(2,3).Range.Text='Mẫu {sample_index:02d}';"
+            "$tbl.Cell(3,1).Range.Text='Bảng dữ liệu';"
+            "$tbl.Cell(3,2).Range.Text='3x3';"
+            "$tbl.Cell(3,3).Range.Text='OOXML';"
+            f"if (Test-Path '{img_abs}') {{ "
+            f"$doc.InlineShapes.AddPicture('{img_abs}') | Out-Null }};"
+            "$doc.RemoveDocumentInformation(8);"
             f"$doc.SaveAs2('{out_abs}', 16);"
             "} finally {"
             "if ($doc) { $doc.Close($false) }; if ($app) { $app.Quit() }"
@@ -234,9 +248,27 @@ def _run_ms_office_com(tool_id: str, sample_index: int, out_file: Path) -> Dict[
             "$app.Visible = $false; $app.DisplayAlerts = $false;"
             f"$app.UserName = '{NEUTRAL_AUTHOR}';"
             "Write-Output $app.Version;"
-            f"$wb = $app.Workbooks.Open('{src_file}', 0, $true);"
-            f"$wb.BuiltinDocumentProperties('Author').Value = '{NEUTRAL_AUTHOR}';"
-            f"$wb.Worksheets.Item(1).Cells.Item(8, 1).Value2 = 'Sample #{sample_index:02d}';"
+            "$wb = $app.Workbooks.Add();"
+            "$ws1 = $wb.Worksheets.Item(1); $ws1.Name = 'TongHop';"
+            "$ws1.Cells.Item(1,1).Value2='Chỉ tiêu';"
+            "$ws1.Cells.Item(1,2).Value2='Giá trị';"
+            "$ws1.Cells.Item(1,3).Value2='Ghi chú';"
+            "$ws1.Cells.Item(2,1).Value2='Số lượng A'; $ws1.Cells.Item(2,2).Value2=10;"
+            f"$ws1.Cells.Item(2,3).Value2='Mẫu {sample_index:02d}';"
+            "$ws1.Cells.Item(3,1).Value2='Số lượng B'; $ws1.Cells.Item(3,2).Value2=20;"
+            "$ws1.Cells.Item(4,1).Value2='Số lượng C'; $ws1.Cells.Item(4,2).Value2=30;"
+            "$ws1.Cells.Item(5,1).Value2='Tổng'; $ws1.Cells.Item(5,2).Formula='=SUM(B2:B4)';"
+            "$ws1.Cells.Item(6,1).Value2='TB'; $ws1.Cells.Item(6,2).Formula='=AVERAGE(B2:B4)';"
+            "$ws2 = $wb.Worksheets.Add([System.Reflection.Missing]::Value, $ws1);"
+            "$ws2.Name = 'ChiTiet';"
+            "$ws2.Cells.Item(1,1).Value2='Mã'; $ws2.Cells.Item(1,2).Value2='Tên';"
+            "$ws2.Cells.Item(1,3).Value2='Giá trị';"
+            "$ws2.Cells.Item(2,1).Value2='M01'; $ws2.Cells.Item(2,3).Value2=100;"
+            "$ws2.Cells.Item(3,1).Value2='M02'; $ws2.Cells.Item(3,3).Value2=250;"
+            "$ws2.Cells.Item(4,1).Value2='M03'; $ws2.Cells.Item(4,3).Value2=150;"
+            "$ws2.Cells.Item(5,1).Value2='M04'; $ws2.Cells.Item(5,3).Value2=300;"
+            "$ws1.Cells.Item(7,1).Value2='ChiTiet'; $ws1.Cells.Item(7,2).Formula='=ChiTiet!C5';"
+            "$wb.RemoveDocumentInformation(8);"
             f"$wb.SaveAs('{out_abs}', 51);"
             "} finally {"
             "if ($wb) { $wb.Close($false) }; if ($app) { $app.Quit() }"
