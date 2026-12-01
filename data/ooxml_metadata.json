@@ -1,0 +1,38 @@
+{
+  "schema": "ooxml-corpus/v1",
+  "task": "PH8-OOXML-001",
+  "issue": 46,
+  "neutral_author": "Nhom10",
+  "purpose": "Standardized neutral OOXML corpus catalogue (.docx and .xlsx) across automated and manual office software. Labels come strictly from tool invocation provenance, never from classifier output.",
+  "redistribution": "Binary .docx and .xlsx sample files are not committed to Git; publish verified bundles with SHA256SUMS.txt on GitHub prereleases.",
+  "sources": [
+    {
+      "path": "data/ooxml_corpus/sources/document.txt",
+      "size": 919,
+      "sha256": "8241b010d0dd314b00266aed6e01dd22a9a366de5243d80f457324175e0b1cae"
+    },
+    {
+      "path": "data/ooxml_corpus/sources/document.fodt",
+      "size": 3826,
+      "sha256": "80d675f1a5800aab5ba7007ba941d2cd648b0c8d88460378da8d66af8c6b4512"
+    },
+    {
+      "path": "data/ooxml_corpus/sources/sheet_summary.csv",
+      "size": 427,
+      "sha256": "ffabf196571d1b692c2ae3ed800e4244a96c5cf9daa07ac0d96889c999c058fb"
+    },
+    {
+      "path": "data/ooxml_corpus/sources/sheet_detail.csv",
+      "size": 176,
+      "sha256": "ff1f2bb5ef41235ea2cf2f8bd52778aea175a2c788a03718fa443b81197c7398"
+    },
+    {
+      "path": "data/ooxml_corpus/sources/workbook.fods",
+      "size": 5696,
+      "sha256": "bf6664139da4ffb28fd1c2a15fe8533f59b34abe89bebb505ad2f901b4ce4b72"
+    }
+  ],
+  "bundles": {},
+  "runs": [],
+  "samples": []
+}

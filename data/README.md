@@ -6,6 +6,8 @@ Thư mục này quản lý dữ liệu kiểm nghiệm và mẫu nén ZIP phục
 - `modified_samples/`: Chứa các mẫu ZIP được can thiệp (thêm/xóa/sửa đổi tệp) để kiểm tra tính năng truy vết đa nguồn gốc (Provenance tracking - Mục 4.2).
 - `modified_samples/catalogue.json`: bộ mẫu provenance dùng chung, gồm Case 1, Case 2 và đối chứng âm (xem mục dưới).
 - `metadata.json`: Bản ghi thông tin nguồn gốc, môi trường tạo, checksum SHA-256 của từng mẫu.
+- `ooxml_corpus/sources/`: Nội dung nguồn trung tính chuẩn hóa cho thực nghiệm OOXML (`.docx`, `.xlsx`).
+- `ooxml_metadata.json`: Catalogue schema `ooxml-corpus/v1` cho bộ mẫu OOXML (chi tiết tại [docs/research/ooxml-corpus-protocol.md](../docs/research/ooxml-corpus-protocol.md)).
 
 ## Bộ mẫu provenance dùng chung — PH4-PROV-002
 
@@ -215,4 +217,13 @@ Corpus thay thế nhỏ này chưa phải tập đánh giá mù hoặc đại di
 không xác nhận tái hiện toàn bộ bài báo; xem [bảng phạm vi nghiệm thu](../docs/evaluation/reproduction_report.md#giới-hạn-nghiệm-thu-hiện-tại-13112026).
 Git chỉ giữ catalogue, không giữ bytes ZIP/source của run; muốn kiểm chứng run
 cũ cần có artifacts tương ứng, còn sinh lại tạo một run có provenance/checksum mới.
+
+## Bộ mẫu OOXML — PH8-OOXML-001
+
+`ooxml_corpus/sources/` lưu nội dung nguồn trung tính chuẩn hóa (`.txt`, `.fodt`, `.csv`, `.fods`, tác giả mặc định `Nhom10`) và `ooxml_metadata.json` sử dụng schema `ooxml-corpus/v1`. Các tệp `.docx`/`.xlsx` thật không commit vào Git mà được kiểm tra `docProps` và phát hành kèm `SHA256SUMS.txt` trên GitHub prerelease. Xem quy trình đầy đủ tại [`docs/research/ooxml-corpus-protocol.md`](../docs/research/ooxml-corpus-protocol.md) và kiểm tra nhanh bằng:
+
+```powershell
+python scripts/ooxml_corpus_schema.py validate data/ooxml_metadata.json --root .
+```
+
 
