@@ -1,0 +1,167 @@
+"""Unit tests for OOXMLFeatureExtractor and OPC package features (#49)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import struct
+import zipfile
+
+import pytest
+
+from zip_fingerprint.ooxml import MAX_XML_BYTES, OOXMLFeatureExtractor
+from zip_fingerprint.parser import ZipBinaryParser
+
+
+def _write_opc_package(
+    path: Path,
+    *,
+    doc_dir: str = "word",
+    content_types_first: bool = True,
+    app_xml: bytes | None = None,
+    timestamps: tuple[tuple[int, int, int, int, int, int], ...] | None = None,
+    compress_type: int = zipfile.ZIP_DEFLATED,
+    extra: bytes = b"",
+) -> Path:
+    default_app = (
+        b'<?xml version="1.0" encoding="UTF-8"?>'
+        b"<Properties "
+        b'xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
+        b"<Application>Microsoft Office Word</Application>"
+        b"<AppVersion>16.0000</AppVersion>"
+        b"</Properties>"
+    )
+    entries = [
+        ("[Content_Types].xml", b"<Types/>"),
+        ("_rels/.rels", b"<Relationships/>"),
+        (f"{doc_dir}/document.xml", b"<doc/>"),
+        ("docProps/app.xml", app_xml if app_xml is not None else default_app),
+    ]
+    if not content_types_first:
+        entries = [entries[1], entries[2], entries[0], entries[3]]
+
+    with zipfile.ZipFile(path, "w", compression=compress_type) as zf:
+        for idx, (name, payload) in enumerate(entries):
+            dt = (
+                timestamps[idx]
+                if timestamps and idx < len(timestamps)
+                else (2026, 11, 30, 12, 0, 0)
+            )
+            info = zipfile.ZipInfo(name, date_time=dt)
+            info.compress_type = compress_type
+            info.extra = extra
+            zf.writestr(info, payload)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("doc_dir", "expected_type"),
+    [("word", "word"), ("xl", "xl"), ("ppt", "ppt")],
+)
+def test_extract_detects_opc_package_and_document_type(
+    tmp_path: Path, doc_dir: str, expected_type: str
+) -> None:
+    archive = _write_opc_package(tmp_path / f"sample.{expected_type}", doc_dir=doc_dir)
+    vec = OOXMLFeatureExtractor(archive).extract()
+    assert vec.is_opc_package is True
+    assert vec.document_type == expected_type
+    assert vec.content_types_index == 0
+    assert vec.content_types_first is True
+    assert vec.entry_count == 4
+    assert vec.entry_group_order == ("[Content_Types].xml", "_rels", doc_dir, "docProps")
+
+
+def test_extract_non_opc_zip_reports_unknown(tmp_path: Path) -> None:
+    plain_zip = tmp_path / "plain.zip"
+    with zipfile.ZipFile(plain_zip, "w") as zf:
+        zf.writestr("notes.txt", b"hello")
+    vec = OOXMLFeatureExtractor(plain_zip).extract()
+    assert vec.is_opc_package is False
+    assert vec.document_type == "unknown"
+    assert vec.content_types_index is None
+    assert vec.content_types_first is False
+
+
+def test_extract_non_first_content_types_timestamps_and_extra_fields(tmp_path: Path) -> None:
+    extra = struct.pack("<HH", 0x5455, 5) + b"\x01\x00\x00\x00\x00"
+    ts = (
+        (1980, 1, 1, 0, 0, 0),
+        (1980, 1, 1, 0, 0, 0),
+        (2026, 11, 30, 12, 0, 10),
+        (2026, 11, 30, 12, 0, 20),
+    )
+    archive = _write_opc_package(
+        tmp_path / "spread.docx",
+        content_types_first=False,
+        timestamps=ts,
+        extra=extra,
+    )
+    vec = OOXMLFeatureExtractor(archive).extract()
+    assert vec.content_types_index == 2
+    assert vec.content_types_first is False
+    assert vec.timestamps_identical is False
+    assert vec.timestamp_dispersion_seconds is not None and vec.timestamp_dispersion_seconds > 0
+    assert vec.has_dos_epoch_1980 is True
+    assert vec.all_dos_epoch_1980 is False
+    assert 0x5455 in vec.lfh_extra_field_ids
+    assert 0x5455 in vec.cdh_extra_field_ids
+    assert zipfile.ZIP_DEFLATED in vec.compression_methods
+    assert 0 in vec.deflate_gp_flags
+
+
+def test_extract_identical_1980_timestamps_and_data_descriptor(tmp_path: Path) -> None:
+    archive = _write_opc_package(
+        tmp_path / "epoch.docx",
+        timestamps=((1980, 1, 1, 0, 0, 0),) * 4,
+        compress_type=zipfile.ZIP_STORED,
+    )
+    raw = bytearray(archive.read_bytes())
+    # Patch first LFH gp_bit_flag bit 3 (0x0008) to simulate streaming data descriptor flag.
+    lfh_flag = struct.unpack_from("<H", raw, 6)[0]
+    struct.pack_into("<H", raw, 6, lfh_flag | 0x0008)
+    patched = tmp_path / "epoch_dd.docx"
+    patched.write_bytes(raw)
+
+    vec = OOXMLFeatureExtractor(patched).extract()
+    assert vec.timestamps_identical is True
+    assert vec.timestamp_dispersion_seconds == 0
+    assert vec.all_dos_epoch_1980 is True
+    assert vec.has_data_descriptor is True
+    assert vec.data_descriptor_count >= 1
+    assert vec.compression_methods == (zipfile.ZIP_STORED,)
+    assert vec.deflate_gp_flags == ()
+
+
+def test_extract_semantic_metadata_and_safe_xml_guards(tmp_path: Path) -> None:
+    clean = _write_opc_package(tmp_path / "clean.docx")
+    vec = OOXMLFeatureExtractor(clean).extract()
+    assert vec.semantic_metadata.application == "Microsoft Office Word"
+    assert vec.semantic_metadata.app_version == "16.0000"
+    assert vec.semantic_metadata.mutable is True
+    assert vec.semantic_metadata.parse_error is None
+
+    dtd_app = b'<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY x "1">]><Properties/>'
+    dtd_doc = _write_opc_package(tmp_path / "dtd.docx", app_xml=dtd_app)
+    vec_dtd = OOXMLFeatureExtractor(dtd_doc).extract()
+    assert vec_dtd.semantic_metadata.application is None
+    assert vec_dtd.semantic_metadata.parse_error is not None
+    assert "DTD/ENTITY" in vec_dtd.semantic_metadata.parse_error
+
+    huge_app = b"<Properties>" + (b"x" * (MAX_XML_BYTES + 10)) + b"</Properties>"
+    huge_doc = _write_opc_package(tmp_path / "huge.docx", app_xml=huge_app)
+    vec_huge = OOXMLFeatureExtractor(huge_doc).extract()
+    assert vec_huge.semantic_metadata.application is None
+    assert vec_huge.semantic_metadata.parse_error is not None
+    assert "exceeds" in vec_huge.semantic_metadata.parse_error
+
+
+def test_extract_is_deterministic_and_accepts_zip_archive_record(tmp_path: Path) -> None:
+    archive = _write_opc_package(tmp_path / "det.docx")
+    vec_a = OOXMLFeatureExtractor(archive).extract()
+    vec_b = OOXMLFeatureExtractor(archive).extract()
+    assert vec_a == vec_b
+    assert vec_a.to_dict() == vec_b.to_dict()
+
+    with ZipBinaryParser(archive) as parser:
+        record = parser.parse()
+    vec_rec = OOXMLFeatureExtractor(record).extract()
+    assert vec_rec == vec_a
