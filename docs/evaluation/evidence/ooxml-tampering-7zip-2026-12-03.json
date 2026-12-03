@@ -1,0 +1,62 @@
+{
+  "issue": "#51",
+  "date": "2026-12-03",
+  "measured_commit": "e81053b",
+  "release_tag": "evidence-ph8-ooxml-tampering-7zip-2026-12-03",
+  "assets": {
+    "ph8-ooxml-tampering-7zip-2026-12-03.zip": {
+      "size": 14311,
+      "sha256": "bf00fb4cf2546d28d5514d6bc5535965ad551bfb560f01afd60752cbb2a22cc1"
+    }
+  },
+  "bundle_files": {
+    "tampering_7zip_2026_12_03/7z_add.log": "6cf92fc2049429d449dae05fcf8a18613caa6f0029be55551f9544b285400a08",
+    "tampering_7zip_2026_12_03/procedure.json": "36ef572cbdf8a395382e731c8da525dabdfa82d571b362ae5011f2576ce29f53",
+    "tampering_7zip_2026_12_03/results.json": "8649d80f154843078b7c2eee9182879703b3b77f4ec6f3218a68d6034fc96b68",
+    "tampering_7zip_2026_12_03/scenario_b_7zip_repack.docx": "a97fa11f58e3f2ad4fbbfe8cac1ca505c3794df0a08a244ca8c4a34c4b9674a4"
+  },
+  "input": {
+    "file": "original_word.docx",
+    "sha256": "7fafb9732892d94bcec14e66d608b2b08e63735bb32bde6af858dc6b32cbf15e",
+    "release_tag": "evidence-ph8-ooxml-2026-12-01"
+  },
+  "tool": {
+    "name": "7-Zip",
+    "version": "26.04 (x64)",
+    "binary_sha256": "95fff19b73eff77c87c0d7bd32822e43fb90dd2932459f962eb532d8dfb6ba53"
+  },
+  "results": {
+    "original_word": {
+      "tampering_suspected": false,
+      "warnings": []
+    },
+    "scenario_a_zipfile_edit": {
+      "tampering_suspected": true,
+      "warnings": [
+        "app_xml_structure_mismatch"
+      ]
+    },
+    "scenario_b_winrar_repack": {
+      "tampering_suspected": true,
+      "warnings": [
+        "app_xml_structure_mismatch",
+        "archiver_repack_signature"
+      ]
+    },
+    "scenario_b_7zip_repack": {
+      "tampering_suspected": true,
+      "warnings": [
+        "app_xml_structure_mismatch",
+        "archiver_repack_signature",
+        "mixed_dos_epoch_1980"
+      ]
+    },
+    "scenario_c_spoofed_app_xml": {
+      "tampering_suspected": true,
+      "warnings": [
+        "app_xml_structure_mismatch"
+      ]
+    }
+  },
+  "summary": "5/5 correct (1 true negative, 4 true positives); one run per sample"
+}
