@@ -1,0 +1,48 @@
+{
+  "issue": "#47",
+  "date": "2026-12-03",
+  "run_id": "run-ae83de30",
+  "release_tag": "evidence-ph8-ooxml-libreoffice-2026-12-03",
+  "assets": {
+    "ph8-ooxml-libreoffice-2026-12-03.zip": {
+      "size": 71579,
+      "sha256": "9ce8a8c95a88ffc4dff07b96f9c9d4c9874e9d6f110509036faa3acb2dc0fcfe"
+    }
+  },
+  "bundle_files": {
+    "ooxml_corpus/run-ae83de30/libreoffice_calc_01.xlsx": "bc5babfdb0fbb4f442a77721a65de2b2f93e551c3b7ec8e6baf0a1178560833b",
+    "ooxml_corpus/run-ae83de30/libreoffice_calc_02.xlsx": "465d900fd20b4c2d14410fb02e99bb6508889371756b959fd1949f91130b92b8",
+    "ooxml_corpus/run-ae83de30/libreoffice_calc_03.xlsx": "c7e069512fb20b81ce4ef248cdfe63b56f7dd8b20f0a88b93b763bfaada4cee5",
+    "ooxml_corpus/run-ae83de30/libreoffice_calc_04.xlsx": "20991f3eecb3af9c0b5099267509bbcd6698f06f7903f6c42fa34ee79f869480",
+    "ooxml_corpus/run-ae83de30/libreoffice_calc_05.xlsx": "f9826bc6af1e87f27c989c83f31927d4063c53449237b57f90388bc92aa48299",
+    "ooxml_corpus/run-ae83de30/libreoffice_writer_01.docx": "4cfc149d1b43e9fbd313038e6574893d02a769efcee26fef29941bbc2f42cd17",
+    "ooxml_corpus/run-ae83de30/libreoffice_writer_02.docx": "41867614e191e8cf13dc9c448a794ff21cba94affde689e7fe70dff114defdec",
+    "ooxml_corpus/run-ae83de30/libreoffice_writer_03.docx": "ccbf2c267b7a3089c93d44f39f395b673acef9de20c5fa57ff20fa3ab48e53f8",
+    "ooxml_corpus/run-ae83de30/libreoffice_writer_04.docx": "8be97e61d813166129c8e77bc986595429d41c4ac4e3cf42e923ba232a60f468",
+    "ooxml_corpus/run-ae83de30/libreoffice_writer_05.docx": "3c493e81acae6ac0fc1844c9b87446f1f4fcc5120a2dc50ae7ae58889753729d",
+    "ooxml_corpus/run-ae83de30/metadata.json": "edfb48c13698d768434ee81e1a01cde49b8156ffcc4526d825f15df5482e8879",
+    "ooxml_metadata.json": "132f2b8f0c9672aa420b26be9d73ffb2036c84f4d6a48591aaf65e583262445a",
+    "REDACTIONS.json": "395ca2c57bc745239f5d56ec4f4a5f6095daf6720d43211d888f0718566f4581"
+  },
+  "tool": {
+    "name": "LibreOffice",
+    "version": "26.8.3.1",
+    "build": "861effc5289d539f15c4c18d1ba8579ffd78728b",
+    "soffice_exe_sha256": "b5c4d2ae9fb6f83813d8bffaf0256ff232313431194487d87bd0169d526db91f",
+    "authenticode": "Valid (The Document Foundation)"
+  },
+  "summary": {
+    "generated": 10,
+    "skipped": 0,
+    "failed": 0,
+    "distinct_sha256": 10,
+    "docprops_clean": 10
+  },
+  "classifier_observation": {
+    "commit": "f659c5e",
+    "predicted": {
+      "Google Docs/Sheets": 10
+    },
+    "tampering_false_positives": 10
+  }
+}
