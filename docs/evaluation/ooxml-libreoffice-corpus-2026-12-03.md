@@ -72,7 +72,7 @@ Có 3 test mới trong `tests/integration/test_generate_ooxml_corpus.py`.
 
 Prerelease
 [`evidence-ph8-ooxml-libreoffice-2026-12-03`](https://github.com/HuynhHHuy/zip-fingerprinting/releases/tag/evidence-ph8-ooxml-libreoffice-2026-12-03)
-chứa `ph8-ooxml-libreoffice-2026-12-03.zip`, với SHA-256 `9ce8a8c9…`. Trong đó có 10 mẫu,
+chứa `ph8-ooxml-libreoffice-2026-12-03.zip`, với SHA-256 `187cb1b3…`. Trong đó có 10 mẫu,
 `metadata.json` của run, `ooxml_metadata.json`, `REDACTIONS.json` và `SHA256SUMS.txt`.
 
 Đường dẫn thư mục tạm trong metadata đã được thay bằng `C:\Users\<user>`. `REDACTIONS.json` ghi

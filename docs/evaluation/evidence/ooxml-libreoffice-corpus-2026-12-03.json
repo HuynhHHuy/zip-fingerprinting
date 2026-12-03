@@ -5,8 +5,8 @@
   "release_tag": "evidence-ph8-ooxml-libreoffice-2026-12-03",
   "assets": {
     "ph8-ooxml-libreoffice-2026-12-03.zip": {
-      "size": 71579,
-      "sha256": "9ce8a8c95a88ffc4dff07b96f9c9d4c9874e9d6f110509036faa3acb2dc0fcfe"
+      "size": 71568,
+      "sha256": "187cb1b3df49d96605124e3d34c64b34d2789b38a512ef7389a6613539c20837"
     }
   },
   "bundle_files": {
@@ -22,7 +22,7 @@
     "ooxml_corpus/run-ae83de30/libreoffice_writer_05.docx": "3c493e81acae6ac0fc1844c9b87446f1f4fcc5120a2dc50ae7ae58889753729d",
     "ooxml_corpus/run-ae83de30/metadata.json": "edfb48c13698d768434ee81e1a01cde49b8156ffcc4526d825f15df5482e8879",
     "ooxml_metadata.json": "132f2b8f0c9672aa420b26be9d73ffb2036c84f4d6a48591aaf65e583262445a",
-    "REDACTIONS.json": "395ca2c57bc745239f5d56ec4f4a5f6095daf6720d43211d888f0718566f4581"
+    "REDACTIONS.json": "096e8d37751281c5eb408f975ac5685ab17417a17738030644a5f80ca3318c7c"
   },
   "tool": {
     "name": "LibreOffice",
