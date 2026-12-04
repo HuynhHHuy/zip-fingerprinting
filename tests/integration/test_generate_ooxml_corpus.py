@@ -148,3 +148,44 @@ def test_ms_office_com_timeout_returns_failed_result(tmp_path: Path, monkeypatch
     res = gen_mod._run_ms_office_com("ms_word", 1, tmp_path / "out.docx")
     assert res["status"] == "failed"
     assert "timed out" in res["reason"]
+
+
+def test_find_soffice_prefers_console_wrapper_on_windows(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    program = tmp_path / "LibreOffice" / "program"
+    program.mkdir(parents=True)
+    exe = program / "soffice.exe"
+    com = program / "soffice.com"
+    exe.write_bytes(b"")
+    com.write_bytes(b"")
+    monkeypatch.setattr(gen_mod.platform, "system", lambda: "Windows")  # type: ignore[attr-defined]
+
+    def fake_which(name: str) -> str | None:
+        return str(exe) if name == "soffice" else None
+
+    monkeypatch.setattr(gen_mod.shutil, "which", fake_which)  # type: ignore[attr-defined]
+    assert gen_mod._find_soffice(None) == str(com)
+    assert gen_mod._find_soffice(str(exe)) == str(com)
+
+
+def test_find_soffice_keeps_exe_when_console_wrapper_missing(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    exe = tmp_path / "soffice.exe"
+    exe.write_bytes(b"")
+    monkeypatch.setattr(gen_mod.platform, "system", lambda: "Windows")  # type: ignore[attr-defined]
+    assert gen_mod._find_soffice(str(exe)) == str(exe)
+
+
+def test_libreoffice_timeout_returns_failed_result(tmp_path: Path, monkeypatch: object) -> None:
+    fake = tmp_path / "soffice"
+    fake.write_bytes(b"")
+
+    def fake_timeout(*args: object, **kwargs: object) -> object:
+        raise subprocess.TimeoutExpired(cmd=[str(fake), "--version"], timeout=30)
+
+    monkeypatch.setattr(gen_mod.subprocess, "run", fake_timeout)  # type: ignore[attr-defined]
+    res = gen_mod._run_libreoffice("libreoffice_writer", 1, tmp_path / "out.docx", str(fake))
+    assert res["status"] == "failed"
+    assert "timed out" in res["reason"]

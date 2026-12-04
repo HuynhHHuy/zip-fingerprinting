@@ -112,18 +112,32 @@ def _load_or_init_catalogue(meta_path: Path) -> Dict[str, Any]:
     }
 
 
+def _prefer_console_soffice(path: str) -> str:
+    """On Windows, use ``soffice.com`` (console wrapper) next to ``soffice.exe``.
+
+    ``soffice.exe`` is a GUI-subsystem launcher: it writes nothing to stdout and
+    ``--version`` can hang, while ``soffice.com`` waits for the child and pipes output.
+    """
+    candidate = Path(path)
+    if platform.system() == "Windows" and candidate.name.lower() == "soffice.exe":
+        console = candidate.with_name("soffice.com")
+        if console.is_file():
+            return str(console)
+    return path
+
+
 def _find_soffice(override: Optional[str]) -> Optional[str]:
     if override:
-        return override if Path(override).is_file() else None
+        return _prefer_console_soffice(override) if Path(override).is_file() else None
     found = shutil.which("soffice") or shutil.which("libreoffice")
     if found:
-        return found
+        return _prefer_console_soffice(found)
     for candidate in (
         r"C:\Program Files\LibreOffice\program\soffice.exe",
         r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
     ):
         if Path(candidate).is_file():
-            return candidate
+            return _prefer_console_soffice(candidate)
     return None
 
 
@@ -142,9 +156,17 @@ def _run_libreoffice(
             "reason": "LibreOffice (soffice) executable not found.",
         }
 
-    ver_proc = subprocess.run(
-        [soffice, "--version"], capture_output=True, text=True, timeout=30, check=False
-    )
+    try:
+        ver_proc = subprocess.run(
+            [soffice, "--version"], capture_output=True, text=True, timeout=30, check=False
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "failed",
+            "version": "unknown",
+            "argv": [soffice, "--version"],
+            "reason": "soffice --version timed out after 30 seconds.",
+        }
     version = (ver_proc.stdout or ver_proc.stderr).strip() or "unknown"
     is_docx = tool_id == "libreoffice_writer"
     src_file = SOURCES_DIR / ("document.fodt" if is_docx else "workbook.fods")
@@ -175,7 +197,15 @@ def _run_libreoffice(
             str(tmp_path),
             str(staged_src),
         ]
-        proc = subprocess.run(argv, capture_output=True, text=True, timeout=120, check=False)
+        try:
+            proc = subprocess.run(argv, capture_output=True, text=True, timeout=120, check=False)
+        except subprocess.TimeoutExpired:
+            return {
+                "status": "failed",
+                "version": version,
+                "argv": argv,
+                "reason": "soffice --convert-to timed out after 120 seconds.",
+            }
         produced = tmp_path / f"sample_{sample_index:02d}.{target_ext}"
         if proc.returncode != 0 or not produced.is_file():
             return {
