@@ -1,0 +1,195 @@
+{
+  "issue": "#48",
+  "date": "2026-12-08",
+  "release_tag": "evidence-ph8-ooxml-manual-2026-12-08",
+  "assets": {
+    "ph8-ooxml-manual-2026-12-08.zip": {
+      "size": 200272,
+      "sha256": "f9bbe566a7f35deb03735b915373b8d8b1f06f763335e38f4effa00235625b08"
+    }
+  },
+  "bundle_files": {
+    "REDACTIONS.json": "1ad50d82aba708f3ed7ef9defd25eb98a0b643cbc36c192f6c0948acaa1e348f",
+    "inputs/nguon_bang_tinh_01.ods": "4d8768f52269909626bfe3082c9fa6a4ea8afbf047b149fafcd849d282ec3c0e",
+    "inputs/nguon_bang_tinh_01.xls": "93b894626af2ca0e4a93abd132acabb3ee2008ea8ffab954213290b1dce4be98",
+    "inputs/nguon_bang_tinh_02.ods": "04772ec6772b0dd3a720e3199a65a495851dfe1b8f90a0e0752fa4150e014428",
+    "inputs/nguon_bang_tinh_02.xls": "333b05c46f9a77cdb43f389e61d1afc3c7abcbc59530ff1dca53b4715166c6c9",
+    "inputs/nguon_van_ban_01.odt": "8080270258be74ccafb0f0319b57b55f235b28fa878dd83324b93c2930d3abb1",
+    "inputs/nguon_van_ban_01.rtf": "f2f501c9d7d81f70f06d0fd52bc964ffc375ea6d1dfb4a5f272fcf157885514c",
+    "inputs/nguon_van_ban_02.odt": "f175ea5b80b6d7575174bc6f6133d39a14d2cfb338befca3478cd33b283a17bb",
+    "inputs/nguon_van_ban_02.rtf": "4d16a36e37384e19d0cedca60d9692eb53505c605edb36a94956eec7455dfe49",
+    "inputs/nguon_van_ban_03.odt": "acd96058b3696a155617f85b56e3cab63fc3f6a52e60a23194067ae6e89667eb",
+    "inputs/nguon_van_ban_03.rtf": "178af5e0fab423ae6bb1a60c64ffc6f39f1a9f9bae6b2e0921aa88bbb065ba5a",
+    "ooxml_corpus/manual-136c9746/manual-wps-office-writer-docx-136c9746.docx": "3b47a93499102c582fd7356560ace23a8cad2ec97d4e2a75569563edab24dff2",
+    "ooxml_corpus/manual-24cbec42/manual-google-docs-docx-24cbec42.docx": "e60c8cefd7fdbd64e1e812735255f3599b232f49f6369d974c41af61cc287fe4",
+    "ooxml_corpus/manual-26579735/manual-wps-office-spreadsheets-xlsx-26579735.xlsx": "77dc576df067cc9e264cdc7cf6953e8b9e2517afbcde41acbb68b9451310ba14",
+    "ooxml_corpus/manual-3ef5fbe0/manual-google-sheets-xlsx-3ef5fbe0.xlsx": "689e208956cc5be8d352fc7a0fd6f36d4d581e9963d985eaab051dcf28b3441b",
+    "ooxml_corpus/manual-6fbbad98/manual-wps-office-writer-docx-6fbbad98.docx": "f611537ae0dcd390fe65db8d42ddeec3427bca625e3d8566d10522f86709c330",
+    "ooxml_corpus/manual-72b10a32/manual-google-sheets-xlsx-72b10a32.xlsx": "39ba6bbe6d21bdceb296741db2f8211e6a12c7fed78cdc1714744b077d88a3be",
+    "ooxml_corpus/manual-823d50f8/manual-wps-office-writer-docx-823d50f8.docx": "64b88532265a6e09ce26eb96a90d89998c25ff295d93255baf532f184a828e96",
+    "ooxml_corpus/manual-b0ab324d/manual-wps-office-spreadsheets-xlsx-b0ab324d.xlsx": "c4d094a5da5337578727e0ff3565a45c37e6ea229fb0562368426803013cea4e",
+    "ooxml_corpus/manual-b44a81ed/manual-google-docs-docx-b44a81ed.docx": "42260c2aad707f01fad36aa70d761819f30992c6dfffdad818c53e1d4540c4d4",
+    "ooxml_corpus/manual-ef746aca/manual-google-docs-docx-ef746aca.docx": "d21946b997ebadab2fbc88abbe0f6edafc36cdca2cccdc5b6d53e47afc748c45",
+    "ooxml_metadata.json": "1adf01efddc29c6eaa093188e2ae492688119aa4b46872cbb2c138f376d57755",
+    "wps_version.json": "36c9f20e7e7cef0c4ca8b2bfbab4628950b292ffb199ab70464b48f0b3ef9c73"
+  },
+  "tools": {
+    "WPS Office": {
+      "version": "12.1.0.29681",
+      "wps_exe_sha256": "fe8e9c5b4a2dee7640ec6d4f430ab94bd6f9754fa851e5f8efd34c69fce6b8fd",
+      "et_exe_sha256": "7b80b787689e40a78ab16b1ce6f852da33c6aab2b7aa3ff85d42b5768ce435d4",
+      "authenticode": "WPS SOFTWARE PTE. LTD. (Singapore)"
+    },
+    "Google Docs/Sheets": {
+      "version": "web, 2026-12-08",
+      "client": "Chrome 158.0.8127.108 on Windows 11 10.0.26300"
+    }
+  },
+  "summary": {
+    "samples": 10,
+    "wps": 5,
+    "google": 5,
+    "distinct_sha256": 10,
+    "docprops_clean": 10
+  },
+  "classifier_observation": {
+    "commit": "f04332b",
+    "predicted": {
+      "python-docx/openpyxl": 5,
+      "Google Docs/Sheets": 5
+    },
+    "tampering_suspected": 5
+  },
+  "samples": [
+    {
+      "id": "manual-wps-office-writer-docx-136c9746",
+      "software": "WPS Office Writer",
+      "version": "12.1.0.29681",
+      "document_type": "docx",
+      "recorded_at": "2026-12-07T13:15:39Z",
+      "size": 15006,
+      "sha256": "3b47a93499102c582fd7356560ace23a8cad2ec97d4e2a75569563edab24dff2",
+      "predicted": "python-docx/openpyxl",
+      "tampering_suspected": true,
+      "warning_codes": [
+        "app_xml_structure_mismatch"
+      ]
+    },
+    {
+      "id": "manual-wps-office-writer-docx-823d50f8",
+      "software": "WPS Office Writer",
+      "version": "12.1.0.29681",
+      "document_type": "docx",
+      "recorded_at": "2026-12-07T13:16:45Z",
+      "size": 14991,
+      "sha256": "64b88532265a6e09ce26eb96a90d89998c25ff295d93255baf532f184a828e96",
+      "predicted": "python-docx/openpyxl",
+      "tampering_suspected": true,
+      "warning_codes": [
+        "app_xml_structure_mismatch"
+      ]
+    },
+    {
+      "id": "manual-wps-office-writer-docx-6fbbad98",
+      "software": "WPS Office Writer",
+      "version": "12.1.0.29681",
+      "document_type": "docx",
+      "recorded_at": "2026-12-07T13:17:36Z",
+      "size": 15000,
+      "sha256": "f611537ae0dcd390fe65db8d42ddeec3427bca625e3d8566d10522f86709c330",
+      "predicted": "python-docx/openpyxl",
+      "tampering_suspected": true,
+      "warning_codes": [
+        "app_xml_structure_mismatch"
+      ]
+    },
+    {
+      "id": "manual-wps-office-spreadsheets-xlsx-b0ab324d",
+      "software": "WPS Office Spreadsheets",
+      "version": "12.1.0.29681",
+      "document_type": "xlsx",
+      "recorded_at": "2026-12-08T01:40:38Z",
+      "size": 11246,
+      "sha256": "c4d094a5da5337578727e0ff3565a45c37e6ea229fb0562368426803013cea4e",
+      "predicted": "python-docx/openpyxl",
+      "tampering_suspected": true,
+      "warning_codes": [
+        "app_xml_structure_mismatch"
+      ]
+    },
+    {
+      "id": "manual-wps-office-spreadsheets-xlsx-26579735",
+      "software": "WPS Office Spreadsheets",
+      "version": "12.1.0.29681",
+      "document_type": "xlsx",
+      "recorded_at": "2026-12-08T01:41:13Z",
+      "size": 11246,
+      "sha256": "77dc576df067cc9e264cdc7cf6953e8b9e2517afbcde41acbb68b9451310ba14",
+      "predicted": "python-docx/openpyxl",
+      "tampering_suspected": true,
+      "warning_codes": [
+        "app_xml_structure_mismatch"
+      ]
+    },
+    {
+      "id": "manual-google-docs-docx-ef746aca",
+      "software": "Google Docs",
+      "version": "web 2026-12-08 (Chrome 158.0.8127.108)",
+      "document_type": "docx",
+      "recorded_at": "2026-12-08T02:08:06Z",
+      "size": 8629,
+      "sha256": "d21946b997ebadab2fbc88abbe0f6edafc36cdca2cccdc5b6d53e47afc748c45",
+      "predicted": "Google Docs/Sheets",
+      "tampering_suspected": false,
+      "warning_codes": []
+    },
+    {
+      "id": "manual-google-docs-docx-b44a81ed",
+      "software": "Google Docs",
+      "version": "web 2026-12-08 (Chrome 158.0.8127.108)",
+      "document_type": "docx",
+      "recorded_at": "2026-12-08T02:09:05Z",
+      "size": 8624,
+      "sha256": "42260c2aad707f01fad36aa70d761819f30992c6dfffdad818c53e1d4540c4d4",
+      "predicted": "Google Docs/Sheets",
+      "tampering_suspected": false,
+      "warning_codes": []
+    },
+    {
+      "id": "manual-google-docs-docx-24cbec42",
+      "software": "Google Docs",
+      "version": "web 2026-12-08 (Chrome 158.0.8127.108)",
+      "document_type": "docx",
+      "recorded_at": "2026-12-08T02:10:36Z",
+      "size": 8624,
+      "sha256": "e60c8cefd7fdbd64e1e812735255f3599b232f49f6369d974c41af61cc287fe4",
+      "predicted": "Google Docs/Sheets",
+      "tampering_suspected": false,
+      "warning_codes": []
+    },
+    {
+      "id": "manual-google-sheets-xlsx-3ef5fbe0",
+      "software": "Google Sheets",
+      "version": "web 2026-12-08 (Chrome 158.0.8127.108)",
+      "document_type": "xlsx",
+      "recorded_at": "2026-12-08T02:11:54Z",
+      "size": 12973,
+      "sha256": "689e208956cc5be8d352fc7a0fd6f36d4d581e9963d985eaab051dcf28b3441b",
+      "predicted": "Google Docs/Sheets",
+      "tampering_suspected": false,
+      "warning_codes": []
+    },
+    {
+      "id": "manual-google-sheets-xlsx-72b10a32",
+      "software": "Google Sheets",
+      "version": "web 2026-12-08 (Chrome 158.0.8127.108)",
+      "document_type": "xlsx",
+      "recorded_at": "2026-12-08T02:13:30Z",
+      "size": 12974,
+      "sha256": "39ba6bbe6d21bdceb296741db2f8211e6a12c7fed78cdc1714744b077d88a3be",
+      "predicted": "Google Docs/Sheets",
+      "tampering_suspected": false,
+      "warning_codes": []
+    }
+  ]
+}
