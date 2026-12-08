@@ -486,11 +486,14 @@ def top_candidates(candidates: Sequence[Dict[str, Any]]) -> Tuple[Optional[float
     if not candidates:
         return None, []
     best = max(float(c["confidence"]) for c in candidates)
-    tops = [
-        label_of(c["target_os"], c["application"])
-        for c in candidates
-        if float(c["confidence"]) == best
-    ]
+    # Two profiles may share a label (#74): a tie between them is one prediction, not AMBIGUOUS.
+    tops = list(
+        dict.fromkeys(
+            label_of(c["target_os"], c["application"])
+            for c in candidates
+            if float(c["confidence"]) == best
+        )
+    )
     return best, tops
 
 

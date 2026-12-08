@@ -730,3 +730,27 @@ def test_main_records_the_catalog_only_when_observed(tmp_path):
     )
     assert "observed_rules.py" in observed_report["reproduction"]["classifier_sources_sha256"]
     assert "observed_extension" in observed_report["metrics"]["unique_sha256"]
+
+
+# --- #74 round 2: two profiles may share a label ---------------------------------------
+
+
+def test_same_label_tie_is_not_ambiguous():
+    tied = [
+        cand("Windows", "Bandizip", 0.8, "SUBSIDIARY"),
+        cand("Windows", "Bandizip", 0.8, "SUBSIDIARY"),
+        cand("Windows", "7-Zip", 0.4, "SUBSIDIARY"),
+    ]
+    assert ev.top_candidates(tied) == (0.8, ["Windows/Bandizip"])
+    assert ev.decide_top1(tied) == ("Windows/Bandizip", "predicted")
+    assert ev.decide_os(tied) == ("Windows", "predicted")
+
+
+def test_different_label_tie_stays_ambiguous():
+    tied = [
+        cand("Windows", "Bandizip", 0.8, "SUBSIDIARY"),
+        cand("Windows", "Bandizip", 0.8, "SUBSIDIARY"),
+        cand("Windows", "Compressed folder", 0.8, "SUBSIDIARY"),
+    ]
+    assert ev.decide_top1(tied) == (None, ev.AMBIGUOUS)
+    assert sorted(ev.top_candidates(tied)[1]) == ["Windows/Bandizip", "Windows/Compressed folder"]

@@ -19,7 +19,12 @@ Two groups:
 from dataclasses import dataclass, replace
 from typing import Dict, List, Tuple
 
-from zip_fingerprint.constants import EXTRA_HEADER_UNICODE_PATH, HostOS
+from zip_fingerprint.constants import (
+    EXTRA_HEADER_EXTENDED_TS,
+    EXTRA_HEADER_UNICODE_PATH,
+    EXTRA_HEADER_UNIX_UID_GID,
+    HostOS,
+)
 from zip_fingerprint.rules import (
     CATALOG_OBSERVED,
     CATALOG_PAPER,
@@ -35,6 +40,7 @@ __all__ = [
     "BANDIZIP_REWRITE",
     "OBSERVED_PROFILES",
     "POWERSHELL_APPLICATION",
+    "ROUND2_PROFILES",
     "WINDOWS_CREATION_PROFILES",
     "get_observed_rules",
     "get_observed_catalog",
@@ -166,6 +172,77 @@ WINDOWS_CREATION_PROFILES: Tuple[ObservedProfile, ...] = (
 )
 
 
+# --------------------------------------------------------------------------- #22 round 2 / #74
+PREREGISTRATION_ROUND2 = "docs/research/eval-002-round2-preregistration.md"
+
+# P1: Windows 11 10.0.26200 "Send to -> Compressed (zipped) folder". Unix host byte, data
+# descriptors, 0x7875 before 0x5455, central 0x5455 carries only the mtime (5 bytes),
+# uid/gid 0/0. Distinct from GNOME Files (0x5455 first, 13/13 bytes, uid/gid 1000).
+SEND_TO_WIN11 = ObservedProfile(
+    rule=FingerprintRule(
+        target_os="Windows",
+        application="Compressed folder",
+        host_os_code=HostOS.UNIX_LINUX,
+        data_descriptor_required=True,
+        local_extra_ids=(EXTRA_HEADER_UNIX_UID_GID, EXTRA_HEADER_EXTENDED_TS),
+        central_extra_ids=(EXTRA_HEADER_UNIX_UID_GID, EXTRA_HEADER_EXTENDED_TS),
+        central_extra_sequence=(EXTRA_HEADER_UNIX_UID_GID, EXTRA_HEADER_EXTENDED_TS),
+        extra_5455_length_local=13,
+        extra_5455_length_central=5,
+        default_uid_gid=(0, 0),
+        double_zipping_behavior=True,
+        version_made_by=788,
+        directory_extract_version=20,
+        deflate_option_flags=0,
+        file_external_attributes_zero=False,
+        notes=(
+            "Windows 11 'Send to -> Compressed (zipped) folder' (10.0.26200): Unix host byte, "
+            "data descriptors, 0x7875 then 0x5455 (central 5 bytes), uid/gid 0. "
+            f"Observed, not Um et al. (2021), see {PREREGISTRATION_ROUND2}."
+        ),
+        catalog=CATALOG_OBSERVED,
+    ),
+    source={
+        "preregistration": PREREGISTRATION_ROUND2,
+        "measured_on": "run-b5b3g5vc, run-o_3kdl79 (evidence-ph7-eval-002-heldout-2026-11-30)",
+    },
+)
+
+# P2: Bandizip 6.29.0.1 bc.exe on Windows 10 v2004: no 0x000A, 0x7075 only for non-ASCII
+# names; otherwise as Bandizip (root folder entry, nested ZIP recompressed).
+BANDIZIP_629 = ObservedProfile(
+    rule=FingerprintRule(
+        target_os="Windows",
+        application="Bandizip",
+        host_os_code=HostOS.MSDOS_WINDOWS,
+        data_descriptor_required=False,
+        local_extra_ids=(),
+        central_extra_ids=(),
+        local_extra_ids_unicode=(EXTRA_HEADER_UNICODE_PATH,),
+        central_extra_ids_unicode=(EXTRA_HEADER_UNICODE_PATH,),
+        central_extra_sequence=(EXTRA_HEADER_UNICODE_PATH,),
+        unicode_normalization="NFC",
+        double_zipping_behavior=True,
+        root_folder_header_exists=True,
+        version_made_by=20,
+        directory_extract_version=20,
+        deflate_option_flags=0,
+        file_external_attributes_zero=False,
+        notes=(
+            "Bandizip 6.29 bc.exe: no 0x000A NTFS block, 0x7075 only for non-ASCII names. "
+            f"Observed, not Um et al. (2021), see {PREREGISTRATION_ROUND2}."
+        ),
+        catalog=CATALOG_OBSERVED,
+    ),
+    source={
+        "preregistration": PREREGISTRATION_ROUND2,
+        "measured_on": "run-6o6mv6dp (evidence-ph7-eval-002-heldout-2026-11-30)",
+    },
+)
+
+ROUND2_PROFILES: Tuple[ObservedProfile, ...] = (SEND_TO_WIN11, BANDIZIP_629)
+
+
 def get_observed_rules() -> List[FingerprintRule]:
     """Return the layouts the paper has no profile for (used by ``provenance``)."""
     return [profile.rule for profile in OBSERVED_PROFILES]
@@ -178,10 +255,13 @@ def get_observed_catalog() -> List[FingerprintRule]:
     criterion and adds the observed header fields; the other paper rules are unchanged.
     PowerShell is appended. Exactly the six profiles of the pre-registration (section 3.2)
     are added: the ``OBSERVED_PROFILES`` modification layouts are not creation profiles.
+
+    Round 2 (#74) adds the two profiles of ``ROUND2_PROFILES`` next to the round-1 profile
+    with the same label; they replace nothing.
     """
     refined = {(p.rule.target_os, p.rule.application): p.rule for p in WINDOWS_CREATION_PROFILES}
     catalog = [refined.pop((r.target_os, r.application), r) for r in get_all_rules()]
-    return catalog + list(refined.values())
+    return catalog + list(refined.values()) + [p.rule for p in ROUND2_PROFILES]
 
 
 def catalog_of(environment: Tuple[str, str]) -> str:
