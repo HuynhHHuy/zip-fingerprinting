@@ -58,6 +58,7 @@ def _write_opc_package(
                 else (2026, 11, 30, 12, 0, 0)
             )
             info = zipfile.ZipInfo(name, date_time=dt)
+            info.create_system = 0  # host MS-DOS as on Windows; zipfile uses 3 (Unix) on Linux
             info.compress_type = compress_type
             info.extra = extra
             zf.writestr(info, payload)
@@ -343,6 +344,7 @@ def _write_streamed_package(path: Path, *, with_docprops: bool) -> Path:
         with zipfile.ZipFile(_NonSeekableWriter(raw), "w") as zf:
             for name in names:
                 info = zipfile.ZipInfo(name, date_time=(2026, 12, 8, 1, 2, 4))
+                info.create_system = 0  # host MS-DOS as on Windows; zipfile uses 3 (Unix) on Linux
                 info.compress_type = zipfile.ZIP_DEFLATED
                 zf.writestr(info, b"<x/>")
     return path
@@ -360,6 +362,7 @@ def _write_wps_like_package(path: Path) -> Path:
     with zipfile.ZipFile(path, "w") as zf:
         for name, method in entries:
             info = zipfile.ZipInfo(name, date_time=(2012, 7, 2, 9, 52, 14))
+            info.create_system = 0  # host MS-DOS as on Windows; zipfile uses 3 (Unix) on Linux
             info.compress_type = method
             zf.writestr(info, b"<x/>")
     return path
@@ -371,6 +374,7 @@ def _write_ms_office_like_package(path: Path) -> Path:
     with zipfile.ZipFile(path, "w") as zf:
         for name in ("[Content_Types].xml", "_rels/.rels", "word/document.xml", "docProps/app.xml"):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 0  # host MS-DOS as on Windows; zipfile uses 3 (Unix) on Linux
             info.compress_type = zipfile.ZIP_DEFLATED
             info.create_version = 45
             info.extra = growth_hint

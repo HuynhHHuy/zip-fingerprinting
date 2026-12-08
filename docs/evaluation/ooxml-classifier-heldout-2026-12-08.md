@@ -112,6 +112,11 @@ Evaluator ghi lại cùng hash catalogue trong báo cáo của nó.
   ổn định của luật trên các lần tạo mới. Nó **không** đo khả năng tổng quát sang phiên bản khác
   (LibreOffice 7.x, Office cho Mac, WPS trên Linux, các bản Google sau này).
 - Bốn nhãn không phải MS Office chỉ cách nhau một điều kiện (mục 1.1).
+- `version_made_by` gồm cả byte hệ điều hành của máy tạo file. Mọi mẫu đều được tạo trên Windows,
+  nên giá trị là 20. `zipfile` của Python trên Linux hay macOS ghi `create_system = 3`, tức
+  `version_made_by = 0x0314`. Vì vậy mẫu python-docx/openpyxl tạo trên các hệ đó sẽ lệch điều kiện
+  `version_made_by_values = (20,)`. CI trên Ubuntu cho thấy điều này qua các fixture test, sau đó
+  fixture được cố định `create_system = 0`. Chưa có mẫu thật nào được tạo ngoài Windows.
 - Mỗi nhãn WPS và Google chỉ có 5 mẫu. Với 40/40 mẫu đúng, khoảng tin cậy 95 % (Clopper–Pearson) của
   accuracy là khoảng 91,2–100 %.
 - Mẫu Google đi qua bước chuyển đổi ODF → Google → OOXML. Chưa có mẫu soạn trực tiếp trên Google.
