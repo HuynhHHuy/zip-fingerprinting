@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from pathlib import Path
+import io
 import json
 import struct
+from typing import Any, Callable
 import zipfile
 
 import pytest
 
 from zip_fingerprint.cli import main as cli_main
 from zip_fingerprint.ooxml import (
+    DEFAULT_OOXML_RULES,
     MAX_XML_BYTES,
     OOXMLClassifier,
     OOXMLFeatureExtractor,
@@ -297,3 +300,146 @@ def test_tampering_detector_recognizes_openpyxl_microsoft_compatible_app_string(
     report = OOXMLTamperingDetector().analyze(vec)
     assert report.tampering_suspected is False
     assert report.warnings == ()
+
+
+# --- #50: observed rules from the development set (docs/research/ooxml-050-preregistration.md) ---
+
+
+class _NonSeekableWriter(io.RawIOBase):
+    """Write-only stream without seek so zipfile emits data descriptors (streaming mode)."""
+
+    def __init__(self, handle: Any) -> None:
+        self._handle = handle
+
+    def writable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return False
+
+    def write(self, data: Any) -> int:
+        return int(self._handle.write(data))
+
+
+def _patch_gp_flags(path: Path, bits: int) -> None:
+    """OR ``bits`` into the general purpose flag of every LFH and CDH."""
+    raw = bytearray(path.read_bytes())
+    for signature, flag_offset in ((b"PK\x03\x04", 6), (b"PK\x01\x02", 8)):
+        start = 0
+        while (idx := raw.find(signature, start)) != -1:
+            flag = struct.unpack_from("<H", raw, idx + flag_offset)[0]
+            struct.pack_into("<H", raw, idx + flag_offset, flag | bits)
+            start = idx + 4
+    path.write_bytes(bytes(raw))
+
+
+def _write_streamed_package(path: Path, *, with_docprops: bool) -> Path:
+    """LibreOffice/Google-like: data descriptors, [Content_Types].xml last."""
+    names = ["word/document.xml", "_rels/.rels"]
+    if with_docprops:
+        names.insert(1, "docProps/core.xml")
+    names.append("[Content_Types].xml")
+    with open(path, "wb") as raw:
+        with zipfile.ZipFile(_NonSeekableWriter(raw), "w") as zf:
+            for name in names:
+                info = zipfile.ZipInfo(name, date_time=(2026, 12, 8, 1, 2, 4))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                zf.writestr(info, b"<x/>")
+    return path
+
+
+def _write_wps_like_package(path: Path) -> Path:
+    """WPS-like: [Content_Types].xml first, mix of stored and deflated entries."""
+    entries = [
+        ("[Content_Types].xml", zipfile.ZIP_DEFLATED),
+        ("_rels/.rels", zipfile.ZIP_DEFLATED),
+        ("docProps/app.xml", zipfile.ZIP_DEFLATED),
+        ("word/document.xml", zipfile.ZIP_DEFLATED),
+        ("word/media/image1.png", zipfile.ZIP_STORED),
+    ]
+    with zipfile.ZipFile(path, "w") as zf:
+        for name, method in entries:
+            info = zipfile.ZipInfo(name, date_time=(2012, 7, 2, 9, 52, 14))
+            info.compress_type = method
+            zf.writestr(info, b"<x/>")
+    return path
+
+
+def _write_ms_office_like_package(path: Path) -> Path:
+    """MS Office-like: version_made_by 45, 1980 timestamps, 0xA220 extra, deflate flags 6."""
+    growth_hint = struct.pack("<HH", 0xA220, 4) + b"\x00\x00\x00\x00"
+    with zipfile.ZipFile(path, "w") as zf:
+        for name in ("[Content_Types].xml", "_rels/.rels", "word/document.xml", "docProps/app.xml"):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_version = 45
+            info.extra = growth_hint
+            zf.writestr(info, b"<x/>")
+    _patch_gp_flags(path, 0x0006)
+    return path
+
+
+def test_extract_reports_docprops_part_presence(tmp_path: Path) -> None:
+    with_props = _write_opc_package(tmp_path / "props.docx")
+    without_props = _write_streamed_package(tmp_path / "noprops.docx", with_docprops=False)
+
+    vec_with = OOXMLFeatureExtractor(with_props).extract()
+    vec_without = OOXMLFeatureExtractor(without_props).extract()
+
+    assert vec_with.has_docprops_part is True
+    assert vec_without.has_docprops_part is False
+    assert vec_with.to_dict()["has_docprops_part"] is True
+    assert vec_without.to_dict()["has_docprops_part"] is False
+
+
+def test_rule_scores_version_made_by_compression_and_docprops(tmp_path: Path) -> None:
+    vec = OOXMLFeatureExtractor(_write_wps_like_package(tmp_path / "wps.docx")).extract()
+    rule = OOXMLRule(
+        software="X",
+        source="test",
+        expected_version_made_by=(20,),
+        expected_compression_methods=(0, 8),
+        has_docprops_part=False,
+    )
+    res = OOXMLClassifier(rules=(rule,)).classify(vec)
+    cand = res.candidates[0]
+    assert "version_made_by_values=[20]" in cand.matched_signals
+    assert "compression_methods=[0, 8]" in cand.matched_signals
+    assert "has_docprops_part=False" in cand.mismatched_signals
+    assert cand.score == pytest.approx(2 / 3, abs=1e-4)
+
+
+def test_default_rules_cover_five_labels_with_development_set_sources() -> None:
+    labels = [r.software for r in DEFAULT_OOXML_RULES]
+    assert sorted(labels) == sorted(
+        [
+            "Microsoft Office",
+            "python-docx/openpyxl",
+            "WPS Office",
+            "LibreOffice",
+            "Google Docs/Sheets",
+        ]
+    )
+    for rule in DEFAULT_OOXML_RULES:
+        assert "hypothesis" not in rule.source
+        assert "ooxml-050-preregistration.md" in rule.source
+
+
+@pytest.mark.parametrize(
+    ("builder", "expected"),
+    [
+        (lambda p: _write_ms_office_like_package(p), "Microsoft Office"),
+        (lambda p: _write_opc_package(p), "python-docx/openpyxl"),
+        (lambda p: _write_wps_like_package(p), "WPS Office"),
+        (lambda p: _write_streamed_package(p, with_docprops=True), "LibreOffice"),
+        (lambda p: _write_streamed_package(p, with_docprops=False), "Google Docs/Sheets"),
+    ],
+)
+def test_default_rules_classify_each_observed_structure(
+    tmp_path: Path, builder: Callable[[Path], Path], expected: str
+) -> None:
+    vec = OOXMLFeatureExtractor(builder(tmp_path / "sample.docx")).extract()
+    res = OOXMLClassifier().classify(vec)
+    assert res.status == "classified"
+    assert res.predicted_software == expected
+    assert res.candidates[0].score == 1.0

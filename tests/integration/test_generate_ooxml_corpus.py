@@ -189,3 +189,41 @@ def test_libreoffice_timeout_returns_failed_result(tmp_path: Path, monkeypatch: 
     res = gen_mod._run_libreoffice("libreoffice_writer", 1, tmp_path / "out.docx", str(fake))
     assert res["status"] == "failed"
     assert "timed out" in res["reason"]
+
+
+def test_start_index_numbers_samples_from_given_index(tmp_path: Path) -> None:
+    seen: list[int] = []
+
+    def recording_dispatcher(
+        tool_id: str, idx: int, out_file: Path, soffice_override: str | None
+    ) -> dict[str, object]:
+        seen.append(idx)
+        _write_synthetic_docx(out_file, extra_text=f"sample-{idx}")
+        return {"status": "generated", "version": "1.0.0", "argv": [tool_id, str(idx)]}
+
+    report = gen_mod.generate_ooxml_corpus(
+        data_dir=tmp_path,
+        tools=("python_docx",),
+        count=2,
+        start_index=6,
+        dispatcher=recording_dispatcher,
+    )
+    assert seen == [6, 7]
+    assert [s["id"].rsplit("-", 1)[-1] for s in report["samples"]] == ["06", "07"]
+    assert [Path(s["path"]).name for s in report["samples"]] == [
+        "python_docx_06.docx",
+        "python_docx_07.docx",
+    ]
+    assert report["start_index"] == 6
+
+
+def test_cli_rejects_start_index_below_one(tmp_path: Path) -> None:
+    proc = subprocess.run(
+        [sys.executable, str(GEN_SCRIPT), "--data-dir", str(tmp_path), "--start-index", "0"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "--start-index must be >= 1" in proc.stderr
+    assert not (tmp_path / "ooxml_metadata.json").exists()

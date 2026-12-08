@@ -180,3 +180,22 @@ Quy tắc:
   khác (ví dụ LibreOffice 7.x, Office cho Mac hay WPS Linux).
 - Ranh giới LibreOffice–Google và WPS–python-docx chỉ dựa vào một điều kiện mỗi cặp.
 - Mẫu Google đi qua bước chuyển đổi từ ODF. Chưa có mẫu soạn trực tiếp trên Google.
+
+## 8. Kết quả kiểm trước khi sinh tập kiểm tra (bổ sung 08/12/2026)
+
+Phần này chỉ ghi kết quả của §3.2. Mục 3, 4 và 6 không thay đổi.
+
+- **Tập phát triển:** `experiments/evaluate_ooxml.py` cho accuracy 40/40, candidate coverage
+  40/40, accuracy theo từng nhãn đều 100 %. Có 10 bản ghi `failed` của run `run-0df256a6`
+  (MS Office, trước bản sửa COM ở #47) không được đánh giá.
+- **Chỉ số phụ trên tập phát triển:** 5 mẫu python-docx bị `tampering_suspected`. Nguyên nhân là
+  `app.xml` của template mặc định python-docx ghi "Microsoft Macintosh Word", nên
+  `app_xml_structure_mismatch` xảy ra. Hành vi này có từ trước bản sửa, vì luật cũ cũng phân loại
+  các mẫu này là python-docx/openpyxl. Theo §3.1, detector không được sửa.
+- **Mẫu tampering của #51:**
+  - Phát hiện tampering không đổi: bản gốc sạch, cả bốn kịch bản vẫn bị gắn cờ với đúng các mã
+    cảnh báo cũ.
+  - Nhãn dự đoán đổi ở hai mẫu đóng gói lại bằng WinRAR và 7-Zip (kịch bản b): trước là
+    `python-docx/openpyxl`, nay là `WPS Office`. Cả hai nhãn đều không phải nhãn thật, vì bộ luật
+    không có lớp cho trình nén.
+  - Hai kịch bản a và c vẫn là `python-docx/openpyxl`.

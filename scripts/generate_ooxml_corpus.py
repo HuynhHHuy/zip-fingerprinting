@@ -450,11 +450,18 @@ def generate_ooxml_corpus(
     data_dir: Path,
     tools: Sequence[str] = ALL_TOOLS,
     count: int = 5,
+    start_index: int = 1,
     soffice_override: Optional[str] = None,
     forbidden_terms: Sequence[str] = (),
     dispatcher: AdapterFn = _default_dispatch,
 ) -> Dict[str, Any]:
-    """Run automated OOXML corpus generation and update ooxml_metadata.json atomically."""
+    """Run automated OOXML corpus generation and update ooxml_metadata.json atomically.
+
+    Samples are numbered ``start_index`` .. ``start_index + count - 1`` so that a later run
+    (e.g. the #50 held-out set) carries different content markers from earlier runs.
+    """
+    if start_index < 1:
+        raise ValueError("start_index must be >= 1")
     run_id = f"run-{secrets.token_hex(4)}"
     run_dir = data_dir / "ooxml_corpus" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -463,7 +470,7 @@ def generate_ooxml_corpus(
     run_samples: List[Dict[str, Any]] = []
     for tool_id in tools:
         software_name, doc_type = TOOL_META[tool_id]
-        for idx in range(1, count + 1):
+        for idx in range(start_index, start_index + count):
             sample_id = f"{run_id}-{tool_id}-{idx:02d}"
             out_file = run_dir / f"{tool_id}_{idx:02d}.{doc_type}"
             result = dispatcher(tool_id, idx, out_file, soffice_override)
@@ -508,6 +515,7 @@ def generate_ooxml_corpus(
         "os": os_info,
         "tools": list(tools),
         "count_per_tool": count,
+        "start_index": start_index,
         "samples": run_samples,
     }
     _atomic_json(run_dir / "metadata.json", run_report)
@@ -537,18 +545,23 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument("--tool", action="append", choices=ALL_TOOLS, default=None)
     parser.add_argument("--count", type=int, default=5)
+    parser.add_argument("--start-index", type=int, default=1)
     parser.add_argument("--soffice", type=str, default=None)
     parser.add_argument("--forbid", action="append", default=[])
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = _build_parser().parse_args(argv)
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if args.start_index < 1:
+        parser.error("--start-index must be >= 1")
     tools = tuple(args.tool) if args.tool else ALL_TOOLS
     report = generate_ooxml_corpus(
         data_dir=args.data_dir,
         tools=tools,
         count=args.count,
+        start_index=args.start_index,
         soffice_override=args.soffice,
         forbidden_terms=args.forbid,
     )

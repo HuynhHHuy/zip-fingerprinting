@@ -1,4 +1,4 @@
-"""OOXML (OPC) structural and semantic feature extraction (PH8-OOXML-002, #49)."""
+"""OOXML (OPC) structural and semantic feature extraction (#49) and classification (#50)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ MAX_XML_BYTES = 1_048_576
 DOS_EPOCH_1980_DATE = 0x0021
 _DOCPROPS_APP = "docprops/app.xml"
 _CONTENT_TYPES = "[content_types].xml"
+_DOCPROPS_PREFIX = "docprops/"
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ class OOXMLFeatureVector:
     has_dos_epoch_1980: bool
     all_dos_epoch_1980: bool
     semantic_metadata: OOXMLSemanticMetadata
+    has_docprops_part: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert feature vector into a deterministic JSON-serializable dict."""
@@ -82,6 +84,7 @@ class OOXMLFeatureVector:
             "timestamp_dispersion_seconds": self.timestamp_dispersion_seconds,
             "has_dos_epoch_1980": self.has_dos_epoch_1980,
             "all_dos_epoch_1980": self.all_dos_epoch_1980,
+            "has_docprops_part": self.has_docprops_part,
             "semantic_metadata": {
                 "application": self.semantic_metadata.application,
                 "app_version": self.semantic_metadata.app_version,
@@ -225,6 +228,9 @@ class OOXMLFeatureExtractor:
         all_epoch_1980 = bool(raw_times) and all(d == DOS_EPOCH_1980_DATE for _, d in raw_times)
 
         semantic = _read_app_xml_safely(Path(record.file_path))
+        has_docprops_part = any(
+            _normalize_member(name).lower().startswith(_DOCPROPS_PREFIX) for name in entry_order
+        )
 
         return OOXMLFeatureVector(
             file_path=record.file_path,
@@ -248,6 +254,7 @@ class OOXMLFeatureExtractor:
             has_dos_epoch_1980=has_epoch_1980,
             all_dos_epoch_1980=all_epoch_1980,
             semantic_metadata=semantic,
+            has_docprops_part=has_docprops_part,
         )
 
 
@@ -263,6 +270,9 @@ class OOXMLRule:
     timestamps_identical: Optional[bool] = None
     expected_lfh_extra_ids: Optional[Tuple[int, ...]] = None
     expected_deflate_gp_flags: Optional[Tuple[int, ...]] = None
+    expected_version_made_by: Optional[Tuple[int, ...]] = None
+    expected_compression_methods: Optional[Tuple[int, ...]] = None
+    has_docprops_part: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -306,38 +316,72 @@ class OOXMLClassificationResult:
         }
 
 
+_PREREG = "docs/research/ooxml-050-preregistration.md"
+_DEV_NATIVE = "evidence-ph8-ooxml-2026-12-01"
+_DEV_LIBREOFFICE = "evidence-ph8-ooxml-libreoffice-2026-12-03"
+_DEV_MANUAL = "evidence-ph8-ooxml-manual-2026-12-08"
+_MS_GROWTH_HINT_EXTRA_ID = 0xA220
+
+# Rules observed on the #50 development set (40 samples, see the preregistration §2-§3).
+# Each constraint was constant across every development sample of the software family.
 DEFAULT_OOXML_RULES: Tuple[OOXMLRule, ...] = (
     OOXMLRule(
-        software="Google Docs/Sheets",
-        source="hypothesis:H1,H2,H5 (docs/research/ooxml-provenance-extension.md)",
-        has_data_descriptor=True,
-        content_types_first=False,
-        timestamps_identical=True,
-    ),
-    OOXMLRule(
         software="Microsoft Office",
-        source="hypothesis:H1,H2,H4,H5 (docs/research/ooxml-provenance-extension.md)",
+        source=f"observed:run-89a3e12c MS Word/Excel 16.0 ({_DEV_NATIVE}); {_PREREG} §3",
         has_data_descriptor=False,
         content_types_first=True,
         all_dos_epoch_1980=True,
+        expected_version_made_by=(45,),
+        expected_deflate_gp_flags=(6,),
+        expected_lfh_extra_ids=(_MS_GROWTH_HINT_EXTRA_ID,),
+    ),
+    OOXMLRule(
+        software="python-docx/openpyxl",
+        source=(
+            f"observed:run-97809178 python-docx 1.2.0, openpyxl 3.1.5 ({_DEV_NATIVE}); "
+            f"{_PREREG} §3"
+        ),
+        has_data_descriptor=False,
+        all_dos_epoch_1980=False,
+        expected_version_made_by=(20,),
+        expected_compression_methods=(8,),
+        expected_deflate_gp_flags=(0,),
+        expected_lfh_extra_ids=(),
+    ),
+    OOXMLRule(
+        software="WPS Office",
+        source=f"observed:manual WPS Office 12.1.0.29681 ({_DEV_MANUAL}); {_PREREG} §3",
+        has_data_descriptor=False,
+        content_types_first=True,
+        all_dos_epoch_1980=False,
+        expected_version_made_by=(20,),
+        expected_compression_methods=(0, 8),
+        expected_deflate_gp_flags=(0,),
         expected_lfh_extra_ids=(),
     ),
     OOXMLRule(
         software="LibreOffice",
-        source="hypothesis:H1,H2,H4,H6 (docs/research/ooxml-provenance-extension.md)",
-        has_data_descriptor=False,
-        content_types_first=True,
+        source=f"observed:run-ae83de30 LibreOffice 26.8.3.1 ({_DEV_LIBREOFFICE}); {_PREREG} §3",
+        has_data_descriptor=True,
+        content_types_first=False,
         all_dos_epoch_1980=False,
-        expected_deflate_gp_flags=(2,),
+        expected_version_made_by=(20,),
+        expected_compression_methods=(8,),
+        expected_deflate_gp_flags=(0,),
+        expected_lfh_extra_ids=(),
+        has_docprops_part=True,
     ),
     OOXMLRule(
-        software="python-docx/openpyxl",
-        source="hypothesis:H1,H2,H4,H6 (docs/research/ooxml-provenance-extension.md)",
-        has_data_descriptor=False,
-        content_types_first=True,
+        software="Google Docs/Sheets",
+        source=f"observed:manual Google Docs/Sheets web 2026-12-08 ({_DEV_MANUAL}); {_PREREG} §3",
+        has_data_descriptor=True,
+        content_types_first=False,
         all_dos_epoch_1980=False,
-        expected_lfh_extra_ids=(),
+        expected_version_made_by=(20,),
+        expected_compression_methods=(8,),
         expected_deflate_gp_flags=(0,),
+        expected_lfh_extra_ids=(),
+        has_docprops_part=False,
     ),
 )
 
@@ -398,6 +442,28 @@ class OOXMLClassifier:
                 (
                     f"deflate_gp_flags={list(rule.expected_deflate_gp_flags)}",
                     features.deflate_gp_flags == rule.expected_deflate_gp_flags,
+                )
+            )
+
+        if rule.expected_version_made_by is not None:
+            checks.append(
+                (
+                    f"version_made_by_values={list(rule.expected_version_made_by)}",
+                    features.version_made_by_values == rule.expected_version_made_by,
+                )
+            )
+        if rule.expected_compression_methods is not None:
+            checks.append(
+                (
+                    f"compression_methods={list(rule.expected_compression_methods)}",
+                    features.compression_methods == rule.expected_compression_methods,
+                )
+            )
+        if rule.has_docprops_part is not None:
+            checks.append(
+                (
+                    f"has_docprops_part={rule.has_docprops_part}",
+                    features.has_docprops_part == rule.has_docprops_part,
                 )
             )
 
