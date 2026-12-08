@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 import xml.etree.ElementTree as ET
@@ -18,6 +19,15 @@ _DOCPROPS_APP = "docprops/app.xml"
 _CONTENT_TYPES = "[content_types].xml"
 _DOCPROPS_PREFIX = "docprops/"
 
+# SHA-256 of docx/templates/default-docx-template/docProps/app.xml shipped by python-docx
+# (identical in 0.8.11 and 1.2.0). python-docx copies this file unchanged into every document
+# created from its default template; it claims "Microsoft Macintosh Word".
+# Source: docs/research/ooxml-072-preregistration.md section 1 (#72).
+PYTHON_DOCX_DEFAULT_APP_XML_SHA256 = (
+    "be664981c3141cddfc59362beb287ebf20d0773660e2dd6faac5968a5930a081"
+)
+_PYTHON_LABEL = "python-docx/openpyxl"
+
 
 @dataclass(frozen=True)
 class OOXMLSemanticMetadata:
@@ -32,6 +42,7 @@ class OOXMLSemanticMetadata:
         "cross-check against structural ZIP features only."
     )
     parse_error: Optional[str] = None
+    sha256: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +103,7 @@ class OOXMLFeatureVector:
                 "mutable": self.semantic_metadata.mutable,
                 "note": self.semantic_metadata.note,
                 "parse_error": self.semantic_metadata.parse_error,
+                "sha256": self.semantic_metadata.sha256,
             },
         }
 
@@ -154,6 +166,7 @@ def _read_app_xml_safely(archive_path: Path) -> OOXMLSemanticMetadata:
                     source_member=target_info.filename,
                     parse_error="Disallowed DTD/ENTITY declaration in XML.",
                 )
+            raw_sha256 = hashlib.sha256(raw).hexdigest()
             root = ET.fromstring(raw)
     except (OSError, zipfile.BadZipFile, ET.ParseError) as exc:
         return OOXMLSemanticMetadata(parse_error=str(exc))
@@ -171,6 +184,7 @@ def _read_app_xml_safely(archive_path: Path) -> OOXMLSemanticMetadata:
         application=application,
         app_version=app_version,
         source_member=target_info.filename,
+        sha256=raw_sha256,
     )
 
 
@@ -535,6 +549,7 @@ class OOXMLTamperingReport:
 
     tampering_suspected: bool
     warnings: Tuple[OOXMLTamperingWarning, ...]
+    notes: Tuple[OOXMLTamperingWarning, ...] = ()
     limitation_note: str = (
         "Limitation: if an application rewrites the entire OOXML archive consistently, "
         "no structural tampering trace may remain."
@@ -547,6 +562,7 @@ class OOXMLTamperingReport:
             "warnings": [
                 {"code": w.code, "message": w.message, "basis": w.basis} for w in self.warnings
             ],
+            "notes": [{"code": n.code, "message": n.message, "basis": n.basis} for n in self.notes],
             "limitation_note": self.limitation_note,
         }
 
@@ -581,11 +597,32 @@ class OOXMLTamperingDetector:
             return OOXMLTamperingReport(tampering_suspected=False, warnings=())
 
         warnings: List[OOXMLTamperingWarning] = []
+        notes: List[OOXMLTamperingWarning] = []
         cls = classification or OOXMLClassifier().classify(features)
 
         claimed_raw = features.semantic_metadata.application
         claimed_family = _normalize_app_family(claimed_raw)
-        if claimed_family and cls.predicted_software and claimed_family != cls.predicted_software:
+        app_sha256 = features.semantic_metadata.sha256
+        library_template = (
+            cls.status == "classified"
+            and cls.predicted_software == _PYTHON_LABEL
+            and app_sha256 == PYTHON_DOCX_DEFAULT_APP_XML_SHA256
+        )
+        if library_template:
+            notes.append(
+                OOXMLTamperingWarning(
+                    code="app_xml_library_default_template",
+                    message=(
+                        f"docProps/app.xml claims '{claimed_raw}' but is byte-identical to the "
+                        "default template shipped with python-docx; not treated as a mismatch."
+                    ),
+                    basis=(
+                        f"semantic_metadata.sha256={app_sha256}; "
+                        f"predicted_software={cls.predicted_software!r}"
+                    ),
+                )
+            )
+        elif claimed_family and cls.predicted_software and claimed_family != cls.predicted_software:
             warnings.append(
                 OOXMLTamperingWarning(
                     code="app_xml_structure_mismatch",
@@ -643,4 +680,5 @@ class OOXMLTamperingDetector:
         return OOXMLTamperingReport(
             tampering_suspected=bool(warnings),
             warnings=tuple(warnings),
+            notes=tuple(notes),
         )

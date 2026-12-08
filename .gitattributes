@@ -1,1 +1,2 @@
 data/ooxml_corpus/sources/* text eol=lf
+tests/fixtures/ooxml/* -text

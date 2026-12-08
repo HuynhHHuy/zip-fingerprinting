@@ -19,8 +19,11 @@ from zip_fingerprint.ooxml import (
     OOXMLFeatureExtractor,
     OOXMLRule,
     OOXMLTamperingDetector,
+    PYTHON_DOCX_DEFAULT_APP_XML_SHA256,
 )
 from zip_fingerprint.parser import ZipBinaryParser
+
+_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "ooxml"
 
 
 def _write_opc_package(
@@ -447,3 +450,124 @@ def test_default_rules_classify_each_observed_structure(
     assert res.status == "classified"
     assert res.predicted_software == expected
     assert res.candidates[0].score == 1.0
+
+
+# --- #72: python-docx default template app.xml ------------------------------------------
+
+
+def _python_docx_template_app_xml() -> bytes:
+    return (_FIXTURES / "python_docx_default_app.xml").read_bytes()
+
+
+def test_python_docx_template_fixture_matches_registered_hash() -> None:
+    import hashlib
+
+    digest = hashlib.sha256(_python_docx_template_app_xml()).hexdigest()
+    assert digest == PYTHON_DOCX_DEFAULT_APP_XML_SHA256
+    assert digest.startswith("be664981c3141cdd")
+
+
+def test_semantic_metadata_records_app_xml_sha256(tmp_path: Path) -> None:
+    import hashlib
+
+    app = _python_docx_template_app_xml()
+    archive = _write_opc_package(tmp_path / "pd.docx", app_xml=app)
+    vec = OOXMLFeatureExtractor(archive).extract()
+    assert vec.semantic_metadata.sha256 == hashlib.sha256(app).hexdigest()
+    assert vec.to_dict()["semantic_metadata"]["sha256"] == hashlib.sha256(app).hexdigest()
+
+
+def test_semantic_metadata_sha256_absent_without_app_xml(tmp_path: Path) -> None:
+    archive = tmp_path / "noapp.docx"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", b"<Types/>")
+        zf.writestr("word/document.xml", b"<doc/>")
+    vec = OOXMLFeatureExtractor(archive).extract()
+    assert vec.semantic_metadata.sha256 is None
+
+
+def test_tampering_detector_notes_python_docx_default_template(tmp_path: Path) -> None:
+    archive = _write_opc_package(tmp_path / "pd.docx", app_xml=_python_docx_template_app_xml())
+    vec = OOXMLFeatureExtractor(archive).extract()
+    cls = OOXMLClassifier().classify(vec)
+    assert cls.predicted_software == "python-docx/openpyxl"
+    report = OOXMLTamperingDetector().analyze(vec, cls)
+    assert report.tampering_suspected is False
+    assert report.warnings == ()
+    assert [n.code for n in report.notes] == ["app_xml_library_default_template"]
+    assert PYTHON_DOCX_DEFAULT_APP_XML_SHA256 in report.notes[0].basis
+    assert report.to_dict()["notes"][0]["code"] == "app_xml_library_default_template"
+
+
+def test_tampering_detector_flags_template_app_xml_with_one_byte_changed(tmp_path: Path) -> None:
+    app = _python_docx_template_app_xml().replace(b"<Words>0</Words>", b"<Words>9</Words>")
+    archive = _write_opc_package(tmp_path / "pd_edit.docx", app_xml=app)
+    report = OOXMLTamperingDetector().analyze(OOXMLFeatureExtractor(archive).extract())
+    assert report.tampering_suspected is True
+    assert {w.code for w in report.warnings} == {"app_xml_structure_mismatch"}
+    assert report.notes == ()
+
+
+def test_tampering_detector_still_flags_word_app_xml_on_python_structure(tmp_path: Path) -> None:
+    # Scenario (a) of #51: Word app.xml rewritten by a script keeps the mismatch warning.
+    archive = _write_opc_package(tmp_path / "a.docx")
+    report = OOXMLTamperingDetector().analyze(OOXMLFeatureExtractor(archive).extract())
+    assert report.tampering_suspected is True
+    assert report.notes == ()
+
+
+def test_template_note_keeps_other_structural_warnings(tmp_path: Path) -> None:
+    ts = (
+        (1980, 1, 1, 0, 0, 0),
+        (2026, 12, 8, 10, 0, 0),
+        (2026, 12, 8, 10, 0, 0),
+        (2026, 12, 8, 10, 0, 0),
+    )
+    archive = _write_opc_package(
+        tmp_path / "pd_mixed.docx", app_xml=_python_docx_template_app_xml(), timestamps=ts
+    )
+    report = OOXMLTamperingDetector().analyze(OOXMLFeatureExtractor(archive).extract())
+    assert report.tampering_suspected is True
+    assert {w.code for w in report.warnings} == {"mixed_dos_epoch_1980"}
+    assert [n.code for n in report.notes] == ["app_xml_library_default_template"]
+
+
+def test_template_app_xml_on_non_python_structure_gets_no_note(tmp_path: Path) -> None:
+    archive = _write_ms_office_like_package(tmp_path / "ms.docx")
+    # Replace app.xml with the template bytes while keeping the MS Office-like structure.
+    rewritten = tmp_path / "ms_template.docx"
+    with zipfile.ZipFile(archive) as src, zipfile.ZipFile(rewritten, "w") as dst:
+        for info in src.infolist():
+            data = src.read(info.filename)
+            if info.filename == "docProps/app.xml":
+                data = _python_docx_template_app_xml()
+            dst.writestr(info, data)
+    _patch_gp_flags(rewritten, 0x0006)
+    vec = OOXMLFeatureExtractor(rewritten).extract()
+    cls = OOXMLClassifier().classify(vec)
+    assert cls.predicted_software == "Microsoft Office"
+    report = OOXMLTamperingDetector().analyze(vec, cls)
+    assert report.notes == ()
+    assert report.tampering_suspected is False
+
+
+def test_tampering_report_to_dict_always_has_notes(tmp_path: Path) -> None:
+    archive = _write_opc_package(tmp_path / "a.docx")
+    payload = OOXMLTamperingDetector().analyze(OOXMLFeatureExtractor(archive).extract()).to_dict()
+    assert payload["notes"] == []
+
+
+def test_cli_ooxml_reports_template_note(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    archive = _write_opc_package(tmp_path / "pd.docx", app_xml=_python_docx_template_app_xml())
+    assert cli_main(["ooxml", str(archive), "--format", "json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["tampering"]["tampering_suspected"] is False
+    assert payload["tampering"]["notes"][0]["code"] == "app_xml_library_default_template"
+    assert payload["features"]["semantic_metadata"]["sha256"] == PYTHON_DOCX_DEFAULT_APP_XML_SHA256
+
+    assert cli_main(["ooxml", str(archive), "--format", "text"]) == 0
+    out = capsys.readouterr().out
+    assert "Tampering Suspected: False" in out
+    assert "Note: [app_xml_library_default_template]" in out
