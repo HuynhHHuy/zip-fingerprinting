@@ -92,6 +92,24 @@ AMBIGUOUS. Đồng hạng giữa hai nhãn khác nhau vẫn là AMBIGUOUS như c
 - Nếu một định nghĩa ở mục 3 bị đọc nhầm khi triển khai, được sửa **trước** mẫu kiểm tra đầu
   tiên, kèm lý do.
 
+### 3.3 Sửa đổi 1 (trước mẫu kiểm tra đầu tiên): lọc theo host byte
+
+Khi triển khai, mình thấy Algorithm 2 lọc ứng viên theo tên OS: host 0 chỉ giữ luật `Windows`,
+host 3 chỉ giữ luật `macOS`/`Ubuntu`. P1 là luật `Windows` nhưng có host byte 3, nên **bị loại
+trước khi được chấm**. Nếu giữ nguyên, P1 không bao giờ khớp và mục 3 không được thực hiện như đã
+đăng ký.
+
+Sửa: ứng viên của Algorithm 1 được giữ khi host byte của archive bằng `host_os_code` của chính
+luật. Host byte không đọc được hoặc không nhất quán vẫn trả về rỗng như cũ. Mọi luật đã có
+(bài báo và vòng 1) đều có `host_os_code` khớp với OS của nó (Windows ↔ 0, macOS/Ubuntu ↔ 3), nên
+với các catalog cũ, kết quả không đổi. Điều này được kiểm ở mục 3.2.
+
+Mục 3.1 được làm ở cả bộ phân loại, không chỉ ở evaluator:
+- nếu mọi ứng viên của Algorithm 1 cùng một nhãn thì kết quả là HIGH như khi chỉ có một luật;
+- trong Algorithm 3, chỉ giữ ứng viên điểm cao nhất của mỗi nhãn.
+
+Với catalog bài báo và catalog vòng 1, mỗi nhãn chỉ có một luật, nên hai điểm này không đổi gì.
+
 ## 4. Tập kiểm tra vòng 2
 
 ### 4.1 Cây nguồn
