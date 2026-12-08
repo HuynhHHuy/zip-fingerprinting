@@ -3,6 +3,7 @@ name: Held-out samples (macOS)
 # PH7-EVAL-002/A3 (#44). Manual only: never runs on push or pull request. Run it once, after
 # the observed Windows profiles (#43) are merged and the pre-registration is frozen.
 # The macOS cells of section 4.2 are `zip -r` and `ditto` (out of catalog, reported apart).
+# Round 2 (#74) runs the same cells on the `heldout2` tree of its own pre-registration.
 
 on:
   workflow_dispatch:
@@ -16,8 +17,16 @@ on:
         options:
           - macos-14
           - macos-15
+      tree_set:
+        description: "Held-out tree set: heldout (round 1) or heldout2 (round 2, #74)"
+        required: true
+        default: heldout
+        type: choice
+        options:
+          - heldout
+          - heldout2
       confirm_preregistration_frozen:
-        description: "I confirm #43 is merged and the #22 pre-registration is frozen"
+        description: "I confirm the pre-registration of the chosen tree set is frozen"
         required: true
         type: boolean
         default: false
@@ -27,9 +36,11 @@ permissions:
 
 jobs:
   heldout-macos:
-    name: held-out (${{ inputs.runner }})
+    name: held-out ${{ inputs.tree_set }} (${{ inputs.runner }})
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
+    env:
+      TREE_SET: ${{ inputs.tree_set }}
     steps:
       - name: Require the pre-registration freeze
         if: ${{ !inputs.confirm_preregistration_frozen }}
@@ -54,6 +65,7 @@ jobs:
         run: |
           {
             echo "runner_label=${{ inputs.runner }}"
+            echo "tree_set=$TREE_SET"
             echo "commit=$GITHUB_SHA"
             sw_vers
             uname -a
@@ -65,13 +77,13 @@ jobs:
 
       - name: Generate held-out samples
         run: |
-          python scripts/generate_heldout.py run \
+          python scripts/generate_heldout.py run --set "$TREE_SET" \
             --data-dir "$RUNNER_TEMP/heldout-data" --tool zip --tool ditto
 
       - name: Bundle with checksums
         if: ${{ !cancelled() }}
         run: |
-          python scripts/generate_heldout.py merge \
+          python scripts/generate_heldout.py merge --set "$TREE_SET" \
             --output "$RUNNER_TEMP/heldout-bundle" "$RUNNER_TEMP/heldout-data"
           # The environment record joins the bundle before verification, so SHA256SUMS.txt
           # covers it too.
@@ -83,7 +95,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: heldout-macos-${{ github.run_id }}
+          name: ${{ inputs.tree_set }}-macos-${{ github.run_id }}
           path: ${{ runner.temp }}/heldout-bundle
           retention-days: 30
           if-no-files-found: error

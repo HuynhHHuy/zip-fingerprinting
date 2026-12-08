@@ -52,12 +52,14 @@ from generate_ground_truth import (  # noqa: E402
     _quote_ps,
 )
 from prepare_heldout import (  # noqa: E402
+    DEFAULT_SET,
     MANIFEST,
-    TREE,
+    TREE_SETS,
     create_heldout_tree,
     heldout_directories,
     heldout_manifest,
     heldout_payloads,
+    tree_set_of,
 )
 from simulate_modifications import (  # noqa: E402
     archive_command,
@@ -68,7 +70,12 @@ from simulate_modifications import (  # noqa: E402
 )
 
 PREREGISTRATION = "docs/research/eval-002-heldout-preregistration.md"
-SET_NAME = "heldout"
+SET_NAME = DEFAULT_SET
+# Each tree set is its own held-out set with its own pre-registration (#74 adds round 2).
+PREREGISTRATIONS = {
+    "heldout": PREREGISTRATION,
+    "heldout2": "docs/research/eval-002-round2-preregistration.md",
+}
 CHECKSUMS = "SHA256SUMS.txt"
 VARIANTS = ("folder", "contents")
 RETRY_LIMIT = 1
@@ -467,37 +474,42 @@ def zipfldr_rejected_names(names: Sequence[str], oem_code_page: Optional[int]) -
     return rejected
 
 
-def _spec(variant: str, source: Path, ascii_only: bool = False) -> Dict[str, Any]:
-    payloads = heldout_payloads(ascii_only)
-    directories = sorted(heldout_directories(payloads))
+def _spec(
+    variant: str, source: Path, ascii_only: bool = False, tree_set: str = SET_NAME
+) -> Dict[str, Any]:
+    root = tree_set_of(tree_set).name
+    payloads = heldout_payloads(ascii_only, tree_set)
+    directories = sorted(heldout_directories(payloads, tree_set))
     if variant == "folder":
         return {
             "cwd": source,
-            "tree": source / TREE,
-            "inputs": [TREE],
+            "tree": source / root,
+            "inputs": [root],
             "expected": dict(payloads),
             "directories": directories,
         }
-    prefix = TREE + "/"
+    prefix = root + "/"
     top = sorted(
-        {name[len(prefix) :].split("/")[0] for name in [*payloads, *directories] if name != TREE}
+        {name[len(prefix) :].split("/")[0] for name in [*payloads, *directories] if name != root}
     )
     return {
-        "cwd": source / TREE,
-        "tree": source / TREE,
+        "cwd": source / root,
+        "tree": source / root,
         "inputs": top,
         "expected": {name[len(prefix) :]: data for name, data in payloads.items()},
-        "directories": [name[len(prefix) :] for name in directories if name != TREE],
+        "directories": [name[len(prefix) :] for name in directories if name != root],
     }
 
 
-def _fresh_source(source: Path, ascii_only: bool = False) -> Dict[str, Any]:
+def _fresh_source(
+    source: Path, ascii_only: bool = False, tree_set: str = SET_NAME
+) -> Dict[str, Any]:
     """Create the tree, verify it independently, then restore times changed by the reads."""
-    baseline = heldout_manifest(ascii_only)
-    manifest = create_heldout_tree(source, ascii_only=ascii_only)
+    baseline = heldout_manifest(ascii_only, tree_set)
+    manifest = create_heldout_tree(source, ascii_only=ascii_only, tree_set=tree_set)
     if manifest != baseline:
         raise ValueError("Source manifest differs from the deterministic baseline")
-    payloads = heldout_payloads(ascii_only)
+    payloads = heldout_payloads(ascii_only, tree_set)
     for entry in manifest["entries"]:
         if entry["type"] == "file":
             data = (source / entry["path"]).read_bytes()
@@ -506,7 +518,7 @@ def _fresh_source(source: Path, ascii_only: bool = False) -> Dict[str, Any]:
                 or data != payloads[entry["path"]]
             ):
                 raise ValueError(f"Source checksum mismatch: {entry['path']}")
-    create_heldout_tree(source, ascii_only=ascii_only)
+    create_heldout_tree(source, ascii_only=ascii_only, tree_set=tree_set)
     times = []
     for name in sorted(payloads):
         info = (source / name).stat()
@@ -552,6 +564,7 @@ def _run_sample(
     data_dir: Path,
     legacy_encoding: str,
     oem_code_page: Optional[int] = None,
+    tree_set: str = SET_NAME,
 ) -> None:
     source = sample_dir / "source"
     archive = sample_dir / "sample.zip"
@@ -560,7 +573,7 @@ def _run_sample(
     record["source_path"] = source.relative_to(data_dir).as_posix()
     record["source_tree"] = "ascii_only" if ascii_only else "full"
     attempts: List[Dict[str, Any]] = []
-    spec: Dict[str, Any] = _spec(variant, source, ascii_only)
+    spec: Dict[str, Any] = _spec(variant, source, ascii_only, tree_set)
     if tool == "compressed_folder":
         # zipfldr shows a modal error for names outside the OEM code page; fail first instead.
         rejected = zipfldr_rejected_names(
@@ -581,8 +594,8 @@ def _run_sample(
         try:
             if archive.exists():
                 archive.unlink()
-            prepared = _fresh_source(source, ascii_only)
-            spec = _spec(variant, source, ascii_only)
+            prepared = _fresh_source(source, ascii_only, tree_set)
+            spec = _spec(variant, source, ascii_only, tree_set)
             record["source_manifest_sha256"] = prepared["manifest_sha256"]
             record["source_times"] = prepared["times"]
             _invoke(tool, path, spec, archive, variant, commands)
@@ -607,7 +620,7 @@ def _run_sample(
         record["validation"] = validate_archive(
             archive, spec["expected"], spec["directories"], legacy_encoding
         )
-        for name, data in heldout_payloads(ascii_only).items():
+        for name, data in heldout_payloads(ascii_only, tree_set).items():
             if (source / name).read_bytes() != data:
                 raise ValueError("Archiver modified the source payload")
         record.update(status="generated", sha256=sha256(archive), size_bytes=archive.stat().st_size)
@@ -628,8 +641,10 @@ def generate(
     selected_tools: Optional[List[str]] = None,
     variants: Optional[List[str]] = None,
     system: Optional[str] = None,
+    tree_set: str = SET_NAME,
 ) -> Dict[str, Any]:
-    """Append one native run to a schema-v1 catalogue that only holds held-out runs."""
+    """Append one native run to a schema-v1 catalogue that only holds runs of ``tree_set``."""
+    tree_set_of(tree_set)
     system = system or platform.system()
     default_tools = list(HOST_TOOLS.get(system, ()))
     selected = list(dict.fromkeys(selected_tools if selected_tools is not None else default_tools))
@@ -642,15 +657,15 @@ def generate(
     ):
         raise ValueError("Unknown or empty tool/variant selection")
     data_dir = Path(os.path.abspath(data_dir))
-    catalogue, run_dir, report = _open_run(data_dir)
+    catalogue, run_dir, report = _open_run(data_dir, tree_set)
     environment = report["environment"]
     oem_code_page = _oem_code_page() if system == "Windows" else None
     if "compressed_folder" in selected and system == "Windows":
-        full = heldout_payloads()
+        full = heldout_payloads(tree_set=tree_set)
         report["zipfldr_precheck"] = {
             "oem_code_page": oem_code_page,
             "full_tree_rejected_names": zipfldr_rejected_names(
-                sorted([*full, *heldout_directories(full)]), oem_code_page
+                sorted([*full, *heldout_directories(full, tree_set)]), oem_code_page
             ),
             "tree_used": "ascii_only" if "compressed_folder" in ASCII_ONLY_TOOLS else "full",
             "note": "Pre-registration amendment 2.2; the full tree is never sent to zipfldr.",
@@ -685,27 +700,31 @@ def generate(
                     data_dir,
                     environment["legacy_encoding"],
                     oem_code_page,
+                    tree_set,
                 )
             record["finished_utc"] = datetime.now(timezone.utc).isoformat()
     return _close_run(data_dir, catalogue, run_dir, report)
 
 
-def _open_run(data_dir: Path) -> Tuple[Dict[str, Any], Path, Dict[str, Any]]:
-    """Load a held-out-only catalogue and start a new run directory with its report."""
+def _open_run(
+    data_dir: Path, tree_set: str = SET_NAME
+) -> Tuple[Dict[str, Any], Path, Dict[str, Any]]:
+    """Load a catalogue holding only runs of ``tree_set`` and start a new run directory."""
+    tree_set_of(tree_set)
     catalogue_path = data_dir / "metadata.json"
-    output = data_dir / SET_NAME
+    output = data_dir / tree_set
     _check_path(data_dir, True)
     _check_path(output, True)
     _check_path(catalogue_path, False)
     catalogue = _catalogue(catalogue_path)
-    if any(run.get("set") != SET_NAME for run in catalogue["runs"]):
-        raise ValueError("Refusing to mix held-out runs with another catalogue")
+    if any(run.get("set") != tree_set for run in catalogue["runs"]):
+        raise ValueError(f"Refusing to mix {tree_set} runs with another catalogue")
     output.mkdir(parents=True, exist_ok=True)
     run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=output))
     report: Dict[str, Any] = {
         "schema_version": 1,
-        "set": SET_NAME,
-        "preregistration": PREREGISTRATION,
+        "set": tree_set,
+        "preregistration": PREREGISTRATIONS[tree_set],
         "run_id": run_dir.name,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "environment": _environment(),
@@ -740,6 +759,7 @@ def import_manual(
     executable: Optional[Path] = None,
     note: Optional[str] = None,
     system: Optional[str] = None,
+    tree_set: str = SET_NAME,
 ) -> Dict[str, Any]:
     """Record one archive an operator made by hand with a GUI tool (section 4.2).
 
@@ -763,8 +783,9 @@ def import_manual(
     for path in (archive, *screenshots, *([executable] if executable else [])):
         if not Path(path).is_file():
             raise ValueError(f"Not a file: {Path(path).name}")
+    tree_set_of(tree_set)
     data_dir = Path(os.path.abspath(data_dir))
-    catalogue, run_dir, report = _open_run(data_dir)
+    catalogue, run_dir, report = _open_run(data_dir, tree_set)
     info: Dict[str, Any] = {
         "id": tool,
         "application": APPLICATIONS[tool],
@@ -809,7 +830,7 @@ def import_manual(
     report["samples"].append(record)
     ascii_only = tool in ASCII_ONLY_TOOLS
     record["source_tree"] = "ascii_only" if ascii_only else "full"
-    spec = _spec(variant, run_dir, ascii_only)
+    spec = _spec(variant, run_dir, ascii_only, tree_set)
     try:
         record["validation"] = validate_archive(
             stored, spec["expected"], spec["directories"], report["environment"]["legacy_encoding"]
@@ -853,20 +874,23 @@ def write_checksums(directory: Path) -> int:
     return len(lines)
 
 
-def merge(sources: List[Path], output: Path) -> Dict[str, Any]:
-    """Combine held-out runs from several machines; hashes are checked before and after."""
+def merge(sources: List[Path], output: Path, tree_set: str = SET_NAME) -> Dict[str, Any]:
+    """Combine runs of ``tree_set`` from several machines; hashes are checked before and after."""
+    tree_set_of(tree_set)
     output = Path(os.path.abspath(output))
     catalogue_path = output / "metadata.json"
     _check_path(output, True)
     _check_path(catalogue_path, False)
     catalogue = _catalogue(catalogue_path)
+    if any(run.get("set") != tree_set for run in catalogue["runs"]):
+        raise ValueError(f"Refusing to mix {tree_set} runs with another catalogue")
     seen = {run["run_id"] for run in catalogue["runs"]}
     output.mkdir(parents=True, exist_ok=True)
     for source in sources:
         source = Path(os.path.abspath(source))
         for run in _catalogue(source / "metadata.json")["runs"]:
-            if run.get("set") != SET_NAME:
-                raise ValueError(f"Not a held-out run: {run['run_id']}")
+            if run.get("set") != tree_set:
+                raise ValueError(f"Not a held-out run of set {tree_set}: {run['run_id']}")
             if run["run_id"] in seen:
                 raise ValueError(f"Duplicate run id: {run['run_id']}")
             run_rel = _safe_relative(run["metadata_path"]).parent
@@ -961,12 +985,20 @@ def main(argv: Optional[List[str]] = None) -> int:
     combine.add_argument("sources", type=Path, nargs="+")
     check = commands.add_parser("verify", help="recheck a bundle")
     check.add_argument("directory", type=Path)
+    for sub in (run, manual, combine):
+        sub.add_argument(
+            "--set",
+            dest="tree_set",
+            choices=sorted(TREE_SETS),
+            default=SET_NAME,
+            help="held-out tree set: heldout (round 1, default) or heldout2 (round 2, #74)",
+        )
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
             tools = discover_tools()
             tools.update(_parse_executables(parser, args.executable))
-            report = generate(args.data_dir, tools, args.tool, args.variant)
+            report = generate(args.data_dir, tools, args.tool, args.variant, tree_set=args.tree_set)
             for sample in report["samples"]:
                 print(sample["tool_id"], sample["variant"], sample["status"])
             print("Summary:", json.dumps(report["summary"]))
@@ -982,13 +1014,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 args.tool_version,
                 executable=args.executable,
                 note=args.note,
+                tree_set=args.tree_set,
             )
             (sample,) = report["samples"]
             print(sample["tool_id"], sample["variant"], sample["status"], sample.get("reason", ""))
             print("Metadata:", ascii(str(args.data_dir / report["metadata_path"])))
             return exit_code(report)
         if args.command == "merge":
-            catalogue = merge(args.sources, args.output)
+            catalogue = merge(args.sources, args.output, args.tree_set)
             print(
                 "Runs:", len(catalogue["runs"]), "Checksums:", ascii(str(args.output / CHECKSUMS))
             )
