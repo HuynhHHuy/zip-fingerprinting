@@ -573,6 +573,8 @@ def handle_ooxml(args: argparse.Namespace) -> int:
             lines.append(f"Tampering Suspected: {tampering.tampering_suspected}")
             for warn in tampering.warnings:
                 lines.append(f"  - [{warn.code}] {warn.message} (basis: {warn.basis})")
+            for note in tampering.notes:
+                lines.append(f"Note: [{note.code}] {note.message} (basis: {note.basis})")
             lines.append(f"Limitation: {tampering.limitation_note}")
             output_str = "\n".join(lines) + "\n"
         return _write_output(target, args.output, output_str)

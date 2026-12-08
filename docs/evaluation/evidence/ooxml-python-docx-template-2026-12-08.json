@@ -1,0 +1,162 @@
+{
+  "issue": "#72",
+  "date": "2026-12-08",
+  "preregistration": {
+    "document": "docs/research/ooxml-072-preregistration.md",
+    "commit": "a3aff75"
+  },
+  "implementation_commit": "e43b1fcf2dd16767740ef828fca989d154c11486",
+  "hashes_posted_before_evaluation": {
+    "t1-python-docx/ooxml_metadata.json": "04ffafd9749824ac2557ceae1c89f036efc60d9aea387e5bb17a37df5619433e",
+    "t2-ms-word/ooxml_metadata.json": "e2f1d708129410232f60c82d17fd017935b6d99adc9da5e6d832fda870de5e0f",
+    "variants/variants.json": "2d4b0dc5ef830fc2423ce24f48abd92aa7e8eb08722602923049853286198ed4",
+    "SHA256SUMS.txt": "f755df4a788a187eb1c5e5f8ce3be5ec42da87003a69a23cae527528bb41c84e"
+  },
+  "release_tag": "evidence-ph8-ooxml-072-2026-12-08",
+  "assets": {
+    "ph8-ooxml-072-test-2026-12-08.zip": {
+      "size": 488554,
+      "sha256": "115b3e354d982ca977722c344374fa3d2971a22df1036565c0ee6f2026e001ca"
+    },
+    "posthoc-old-detector.json": {
+      "size": 334,
+      "sha256": "b8df0300c443eb8ca2601008c0c4a97895cfde1c5c70d9e8fdd58bc813b5f6f5"
+    },
+    "tampering-eval.json": {
+      "size": 12645,
+      "sha256": "696acb6afcb87611513952d8dad3836cde6b7bc2185e114db96a0110dfcfbcce"
+    }
+  },
+  "bundle_files": {
+    "REDACTIONS.json": "d91477464aa3fa99dc8e6f878be73bc607f1cf68cea721b5c2a9f8f30606ee23",
+    "SHA256SUMS.txt": "f755df4a788a187eb1c5e5f8ce3be5ec42da87003a69a23cae527528bb41c84e",
+    "t1-python-docx/ooxml_corpus/run-5355a7e2/metadata.json": "34e08842fd9c06e2421c33323ebdf6a9dad156dd96a22e380fc21a336f5a97a8",
+    "t1-python-docx/ooxml_corpus/run-5355a7e2/python_docx_11.docx": "65bfce3227cbd6ff781748cd199e78735efa26b8187a693881fec219a7ecc6f8",
+    "t1-python-docx/ooxml_corpus/run-5355a7e2/python_docx_12.docx": "711d97269f249c50b1ee68bb7b75b4b6b1bc3cba9dd190dfb7365add00d0c1af",
+    "t1-python-docx/ooxml_corpus/run-5355a7e2/python_docx_13.docx": "d0f08aeea363ef4a3955138c91afc1651b5bad60b6893d55dee39949d6cc4ee9",
+    "t1-python-docx/ooxml_corpus/run-5355a7e2/python_docx_14.docx": "8d5c0d57240c30a373e5a69b50feddb56c008be75d8dd8d977c6f2dbd1d0430e",
+    "t1-python-docx/ooxml_corpus/run-5355a7e2/python_docx_15.docx": "b6ea516ac364e8dbe8ec6179d38db453c1f9cbb6d29798f9b424ebf08ba3fee6",
+    "t1-python-docx/ooxml_metadata.json": "04ffafd9749824ac2557ceae1c89f036efc60d9aea387e5bb17a37df5619433e",
+    "t2-ms-word/ooxml_corpus/run-dd2aaa92/metadata.json": "f66a52e0109b8872ab5a37a2d9bda933ff4ee65e0dff8c8da93648d0c77a9b11",
+    "t2-ms-word/ooxml_corpus/run-dd2aaa92/ms_word_11.docx": "2d2f33561ae6c79e404111ef31ee276d308c6e420dffab432d89945fc1ab888c",
+    "t2-ms-word/ooxml_corpus/run-dd2aaa92/ms_word_12.docx": "c20e9fac0e7d64112bb5d581127e2ae1d8dd669de1a02520f20a6e7ffc3509e9",
+    "t2-ms-word/ooxml_corpus/run-dd2aaa92/ms_word_13.docx": "2b09cccf93e30bd3eedbd27313823e8ac52b684c261dd2d51da479e5ee4ab30e",
+    "t2-ms-word/ooxml_corpus/run-dd2aaa92/ms_word_14.docx": "4040894cfefef4bd4772ff88a131ad6636dc48cd68351c9f8fcea41718672bec",
+    "t2-ms-word/ooxml_corpus/run-dd2aaa92/ms_word_15.docx": "acdc1e5c29d829e6c2a3a0ac679f8c1d98ffa55b812c5e0d5f048d0d5ba5903b",
+    "t2-ms-word/ooxml_metadata.json": "e2f1d708129410232f60c82d17fd017935b6d99adc9da5e6d832fda870de5e0f",
+    "variants/va/va_ms_word_11.docx": "ded90dd932d4c2c59de425dd82270e9f41f2ffeadfc5c382dfc72267404369a6",
+    "variants/va/va_ms_word_12.docx": "08da2d73da031892ff1f96505e335c64de529944bcbd468c277a0305ffde21e6",
+    "variants/va/va_ms_word_13.docx": "94b38b2032f1cdd6812c03484dfa02bd6c1ccc5c1bb2ccb291064c1cad59d22e",
+    "variants/va/va_ms_word_14.docx": "b388b19e5600c8af392a043e027417979abe89f132af099f546c8d249f29a06c",
+    "variants/va/va_ms_word_15.docx": "c8fad7c596529cf4ec4e6d75c2af6420bccf1be6dc457c310ae716405b4721e8",
+    "variants/variants.json": "2d4b0dc5ef830fc2423ce24f48abd92aa7e8eb08722602923049853286198ed4",
+    "variants/vc/vc_ms_word_11.docx": "c2235ded82edb9946c85bd30ca61474e93b3d44b323bbeccbc7eb517ead824f0",
+    "variants/vc/vc_ms_word_12.docx": "7813f2265fcf87dacd75c7aebfdcebc24b9b14bce4fa73f91e6c994acafd558a",
+    "variants/vc/vc_ms_word_13.docx": "79f294c8c1b47e0c89e9f6c65f2dab92ff7cbcb20ba83e3985b814f3bc16c1b1",
+    "variants/vc/vc_ms_word_14.docx": "b28cbcc57b1c836c081bb589eb348f4b0f639924b9a8e391d9f2e4a90789c39f",
+    "variants/vc/vc_ms_word_15.docx": "e02254ef89a2b63e0cb805518d005bc68ac77b8e003be3007160b8c4db36778a",
+    "variants/ve/ve_ms_word_11.docx": "36b8a4298de06ab7dc8bbfdcc7dacf6540fec8946b46c486ce2c137fa9349dbe",
+    "variants/ve/ve_ms_word_12.docx": "36b27d1f98258930d518a67ed62cd6e7a455953b1a7e3eb77313ca2a495be61a",
+    "variants/ve/ve_ms_word_13.docx": "a0b096a435a6df81ffc33eec3ae83874ffce449cd92f44e825d374b409eb64d1",
+    "variants/ve/ve_ms_word_14.docx": "9ff429e341e5b2466eb69fde65bc8c150c2a1b2ad4946c4962510fefaa70cf33",
+    "variants/ve/ve_ms_word_15.docx": "b9e7956b0efc622cbc3aa92a31e7e82fd7f2dca7a75d3c0d386ceb575e28e6fa",
+    "variants/vp/vp_ms_word_11.docx": "47d275aaa5d6332e5fe46dedc22b2bccf4599dd74f11cc6668b600226404979a",
+    "variants/vp/vp_ms_word_12.docx": "bdf024a43a5b9938662d87ccf200097ad52f4396f176f9ae3e32579af017ac70",
+    "variants/vp/vp_ms_word_13.docx": "05ef9c2e837d80e528ce747df2db8899b31e547555a6dfde4bcccc9a5001c92c",
+    "variants/vp/vp_ms_word_14.docx": "ee75d526ee2742a89b7874f0a9c3358c69b409467ba18efe1ab478872aad52eb",
+    "variants/vp/vp_ms_word_15.docx": "d0995f3349043257a558853d547967ceaf4923ed88ab1cef9a9c29a8cfdbb7c6"
+  },
+  "tools": {
+    "Microsoft Word": "16.0",
+    "python-docx": "1.2.0",
+    "os": "Windows 11 10.0.26300",
+    "python": "3.11.9"
+  },
+  "runs": {
+    "run-5355a7e2": "T1 python-docx #11-#15",
+    "run-dd2aaa92": "T2 Microsoft Word #11-#15"
+  },
+  "summary": {
+    "criteria_met": true,
+    "evaluated": 30
+  },
+  "groups": {
+    "T1": {
+      "expect": "clean",
+      "total": 5,
+      "suspected": 0,
+      "meets": true,
+      "excluded": 0,
+      "warning_codes": {},
+      "note_codes": {
+        "app_xml_library_default_template": 5
+      }
+    },
+    "T2": {
+      "expect": "clean",
+      "total": 5,
+      "suspected": 0,
+      "meets": true,
+      "excluded": 0,
+      "warning_codes": {},
+      "note_codes": {}
+    },
+    "Va": {
+      "expect": "tampered",
+      "total": 5,
+      "suspected": 5,
+      "meets": true,
+      "excluded": 0,
+      "warning_codes": {
+        "app_xml_structure_mismatch": 5
+      },
+      "note_codes": {}
+    },
+    "Vc": {
+      "expect": "tampered",
+      "total": 5,
+      "suspected": 5,
+      "meets": true,
+      "excluded": 0,
+      "warning_codes": {
+        "app_xml_structure_mismatch": 5
+      },
+      "note_codes": {}
+    },
+    "Vp": {
+      "expect": "tampered",
+      "total": 5,
+      "suspected": 5,
+      "meets": true,
+      "excluded": 0,
+      "warning_codes": {
+        "app_xml_structure_mismatch": 5
+      },
+      "note_codes": {}
+    },
+    "Ve": {
+      "expect": "report",
+      "total": 5,
+      "suspected": 0,
+      "meets": null,
+      "excluded": 0,
+      "warning_codes": {},
+      "note_codes": {
+        "app_xml_library_default_template": 5
+      }
+    }
+  },
+  "posthoc_old_detector_7d04da9": {
+    "T1": "5/5",
+    "T2": "0/5",
+    "Va": "5/5",
+    "Vc": "5/5",
+    "Vp": "5/5",
+    "Ve": "5/5"
+  },
+  "development_set_after_fix": {
+    "python-docx": "0/10",
+    "other_native": "0/80",
+    "issue51_modified": "4/4 (same warning codes)"
+  }
+}
