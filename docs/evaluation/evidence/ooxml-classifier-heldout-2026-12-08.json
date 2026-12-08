@@ -1,0 +1,176 @@
+{
+  "issue": "#50",
+  "date": "2026-12-08",
+  "preregistration": {
+    "document": "docs/research/ooxml-050-preregistration.md",
+    "commit": "31043af"
+  },
+  "implementation_commit": "717602f00375f3bf2b5f5e48b86c2c2b25453d36",
+  "hashes_posted_before_evaluation": {
+    "comment": "https://github.com/HuynhHHuy/zip-fingerprinting/issues/50#issuecomment-7505645770",
+    "auto/ooxml_metadata.json": "3b2f03b95f87ff83a2929af3c354956a7c30bdd372dba576f79f17bfcc92c9e3",
+    "manual/ooxml_metadata.json": "9a9dc4189387b9aaabe235e6403d78db30c0342ea07130ffc627edb4ea22b46d",
+    "SHA256SUMS.txt": "8f4ef30a374559e6e1681c8d558ef86bfa361f20831c541b567750c6cce31f32"
+  },
+  "release_tag": "evidence-ph8-ooxml-heldout-2026-12-08",
+  "assets": {
+    "heldout-eval.json": {
+      "size": 21581,
+      "sha256": "48fec72ff8ffece039384b0f0f737e9b1f393d4a0fcb42e52f902cf5f6ff13d0"
+    },
+    "margins.json": {
+      "size": 12354,
+      "sha256": "7e82ef07d996d2bb9afbc9175f613227fe42917532446234121a2d57eea6c4a7"
+    },
+    "ph8-ooxml-heldout-2026-12-08.zip": {
+      "size": 570114,
+      "sha256": "72d9726a8870ca930eadb4470fce5842e6da60f5b5b158acc0e227b30033e62b"
+    }
+  },
+  "bundle_files": {
+    "REDACTIONS.json": "8094ae43b5a04effe7efa705670433028a78d0df30259da158eb8ba115861b38",
+    "SHA256SUMS.txt": "8f4ef30a374559e6e1681c8d558ef86bfa361f20831c541b567750c6cce31f32",
+    "auto/ooxml_corpus/run-03156e19/metadata.json": "607643c3da8c44dda73997fde84775c0cfc619584f3aa3c94c7de66f10c1b02b",
+    "auto/ooxml_corpus/run-03156e19/openpyxl_06.xlsx": "fbedda78a50d3d087e53ad25e0e0ecc7fabd0e3fa06a4370314de7735901bb1a",
+    "auto/ooxml_corpus/run-03156e19/openpyxl_07.xlsx": "39b6dab9c0c9cd3c5a43e610c0eb3818490f580e6c62b7efc517160b2cc07b58",
+    "auto/ooxml_corpus/run-03156e19/openpyxl_08.xlsx": "d18b62808ab70856ecb7ecf980075fc05836a798d18efb2643a2c796b1e28d8d",
+    "auto/ooxml_corpus/run-03156e19/openpyxl_09.xlsx": "b54d86e456ed05b7f13bea4b3e799709fa52613b6de96c0c570b3a87006b47d3",
+    "auto/ooxml_corpus/run-03156e19/openpyxl_10.xlsx": "5bfc221cbffe8f30716bf9baa63f9d142bf68b51c26a2e84de0f7ed55e8362c4",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_calc_06.xlsx": "fd221972e4456aeae0f73db16b534659e067a9d27651091d990cc340dbf9ff7b",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_calc_07.xlsx": "9e24ce74ac83828a86faeb59679defbbd6f37980fa03069d88d55fb158e74e94",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_calc_08.xlsx": "b36f65ff8f35a24051749cde3cb9ebdb4c4792d5559204c1c0e0996795a94b38",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_calc_09.xlsx": "687276a01394985595d1b82fa384094123a83a1b9cca2e4c525cbb7772f8bf7a",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_calc_10.xlsx": "6023af53dc12596b5889da050cdaa3c7e4c5294f060256f816ef0c8b94eddcde",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_writer_06.docx": "ded0bda5094e62ebd2f9cbe7961e898d26b89a4bb1625f09fa9c0b1be7312388",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_writer_07.docx": "f007a4f869cbe10688746f883ceb3145aad0ab89817b0e7191843880a6800470",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_writer_08.docx": "0c8222607ca1afd20abb7d2a6db2b8392e46a67a217f40284eab990485b1cc7e",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_writer_09.docx": "01742573e08ecc91f21ff5a403b7bbb6f889460ed0db485cbac5b3e9e8d14df7",
+    "auto/ooxml_corpus/run-f5736818/libreoffice_writer_10.docx": "6190ab919aa0d9f82918836aae096c2ec0f5547be14b68c2fcc315a8b882261e",
+    "auto/ooxml_corpus/run-f5736818/metadata.json": "5befdcdc5443a55293d274499ed28163a5096d7ba1e2150e133a17607e62ac88",
+    "auto/ooxml_corpus/run-f5736818/ms_excel_06.xlsx": "cded00d8ac2e2517725b2e9c6690ae5581a65781bd6d81f4e91010de46b60c9e",
+    "auto/ooxml_corpus/run-f5736818/ms_excel_07.xlsx": "69d38c3b0e6602660a72230e256f48d8dbe402f0238404b3a2c4a5b3196eed9e",
+    "auto/ooxml_corpus/run-f5736818/ms_excel_08.xlsx": "dffc12c36193046a72957d6317cfc1c8c4787af51d45b09fd89949f574ad7204",
+    "auto/ooxml_corpus/run-f5736818/ms_excel_09.xlsx": "793888c73ee276e55275d18aae4c0a0f3bafa3720bb5bee4a715c51321a0fccb",
+    "auto/ooxml_corpus/run-f5736818/ms_excel_10.xlsx": "1f61f8241c1bccb3ec2948ec84c903c4ba05a271579e273bf7f2e6b3248d86d0",
+    "auto/ooxml_corpus/run-f5736818/ms_word_06.docx": "34fad395eb650b1352713e8f2c5fe996ad3ed601c657a91420e3fc5d25735d25",
+    "auto/ooxml_corpus/run-f5736818/ms_word_07.docx": "c5de3f3c118183c56d3cbe3b712b4c1898ae25bb2638522511bcbaaaea8175da",
+    "auto/ooxml_corpus/run-f5736818/ms_word_08.docx": "09d3dc4ba4bb6961be99038491bbf3ea916d14df5ed37bea9c13bd34bd7097e8",
+    "auto/ooxml_corpus/run-f5736818/ms_word_09.docx": "8634fd7d97de41849dcedbd336c81876c2f4602f3d60f4ccf5db92bf7bd3c3ee",
+    "auto/ooxml_corpus/run-f5736818/ms_word_10.docx": "cf990f758efe01e793a39f602755fa1f017f066ef8a3fe59519d8a5294084b07",
+    "auto/ooxml_corpus/run-f5736818/python_docx_06.docx": "90678000b04f7fe90f52aff4fdea6773e84bc3fd9848e94ae0c31811581810b0",
+    "auto/ooxml_corpus/run-f5736818/python_docx_07.docx": "fe715c96faf0939a172eb94699e61b92bd7133be6f607abde77b9728bbccc65f",
+    "auto/ooxml_corpus/run-f5736818/python_docx_08.docx": "a758a03a1868f1fcf738866bb054bd65c0878bb982e481477fb0b034ddab579d",
+    "auto/ooxml_corpus/run-f5736818/python_docx_09.docx": "161c533f3724d70c4966256626e24f0d98c93b9d88830bfe79933a77fab27b4b",
+    "auto/ooxml_corpus/run-f5736818/python_docx_10.docx": "d5210d5fe04eab91d7cd27490a368d85cc1b2a19d034ad99d21dcf3a87481fa3",
+    "auto/ooxml_metadata.json": "3b2f03b95f87ff83a2929af3c354956a7c30bdd372dba576f79f17bfcc92c9e3",
+    "inputs/nguon_bang_tinh_03.ods": "89ede38a548ecd575f29320b43a6dca8ab645858585552297ac8c9f46c761572",
+    "inputs/nguon_bang_tinh_03.xls": "cc9d8d65e34c1b4043a4a7301427ec8dca21cf2d0f85ee2ca714a6b09759086b",
+    "inputs/nguon_bang_tinh_04.ods": "118c8614d019d44507cf85affe0e46951f49dfeb979838d8349cb5f33c8181c2",
+    "inputs/nguon_bang_tinh_04.xls": "88d33886901cf53971b2991c8eaeffbcd46bc024dc8bd42451f7e3d2c908540e",
+    "inputs/nguon_bang_tinh_05.ods": "a3620c24d7c9542bcbdeb28c5d3775a05427a897e97d97725f85bfa642cb23e9",
+    "inputs/nguon_bang_tinh_05.xls": "a772b043a29e33bd5e5e9184406b0119d1bb211cfe41c7a77f184e1aaa42aa9e",
+    "inputs/nguon_van_ban_04.odt": "8baab85fe502e7ca616b1997e0c4526ee9cc5c1b247bd5b28f9dd7cf6e902a70",
+    "inputs/nguon_van_ban_04.rtf": "1cd071c2f5ad35bb3027e481e3709c00866bce636c0941d95a45a3e7be6f05d0",
+    "inputs/nguon_van_ban_05.odt": "ea3ded75f3c785f3e06299bca232ca915e021ec98e2ecff230454b158924dece",
+    "inputs/nguon_van_ban_05.rtf": "f413023adcb65ecd256ec83924b458d2e7abfe246dac12698c71b9c4d982c826",
+    "manual/ooxml_corpus/manual-00d36872/manual-wps-office-writer-docx-00d36872.docx": "c4fa28d3c6117ff76a414a7dbd66752fbb03dff7614e7007d1b62edfedc75043",
+    "manual/ooxml_corpus/manual-32e0c583/manual-wps-office-spreadsheets-xlsx-32e0c583.xlsx": "d7f31d88144eec7057be94f65158704358479ba40eee0dcf370786da41658b09",
+    "manual/ooxml_corpus/manual-35514c50/manual-google-sheets-xlsx-35514c50.xlsx": "627c4512f3db244922fc4523bb68e679b2fd72414d75326e372cb1a5f2bd33bf",
+    "manual/ooxml_corpus/manual-3f78644d/manual-wps-office-spreadsheets-xlsx-3f78644d.xlsx": "397b9d82d980dbbadc993658ea00084236fdf10049bc6de337a7a8d54a6e412c",
+    "manual/ooxml_corpus/manual-43c41dad/manual-google-docs-docx-43c41dad.docx": "2b6dd17c513b2ea5341a3a1b26bf8e5ff4c7657642574f24bcc2d64f29c5f8e2",
+    "manual/ooxml_corpus/manual-5665deab/manual-google-docs-docx-5665deab.docx": "3473af98414654c82760fb81cc7732f28c67148271301cdc57accef1c00255bb",
+    "manual/ooxml_corpus/manual-67092348/manual-wps-office-writer-docx-67092348.docx": "9e610c625080d8ab4eeb14479a98f260583748b2dbd2fe8ee79e2bbadffc6f32",
+    "manual/ooxml_corpus/manual-8741aa6d/manual-google-sheets-xlsx-8741aa6d.xlsx": "2447db086d6cbdac85401a25032d416accf3491c370df2432b923c920bcf20ba",
+    "manual/ooxml_corpus/manual-9f779cdf/manual-google-sheets-xlsx-9f779cdf.xlsx": "160e335c37fb07a38bff2d81fe6d070773472430855f16152936c6c1f38cd571",
+    "manual/ooxml_corpus/manual-e27f1c8b/manual-wps-office-spreadsheets-xlsx-e27f1c8b.xlsx": "a52af32912e8c730c70d0aeefa26c6000b3c3f06b633c8596e9d9a79cab4c53b",
+    "manual/ooxml_metadata.json": "9a9dc4189387b9aaabe235e6403d78db30c0342ea07130ffc627edb4ea22b46d"
+  },
+  "tools": {
+    "Microsoft Word/Excel": "16.0",
+    "LibreOffice": "26.8.3.1 (861effc5289d539f15c4c18d1ba8579ffd78728b)",
+    "python-docx": "1.2.0",
+    "openpyxl": "3.1.5",
+    "WPS Office": {
+      "version": "12.1.0.29681",
+      "wps_exe_sha256": "fe8e9c5b4a2dee7640ec6d4f430ab94bd6f9754fa851e5f8efd34c69fce6b8fd",
+      "et_exe_sha256": "7b80b787689e40a78ab16b1ce6f852da33c6aab2b7aa3ff85d42b5768ce435d4"
+    },
+    "Google Docs/Sheets": {
+      "version": "web, 2026-12-08",
+      "client": "Chrome 158.0.8127.108"
+    },
+    "os": "Windows 11 10.0.26300",
+    "python": "3.11.9"
+  },
+  "runs": {
+    "run-f5736818": "25 generated, 5 openpyxl skipped (openpyxl not installed)",
+    "run-03156e19": "operational redo: 5 openpyxl"
+  },
+  "summary": {
+    "evaluated": 40,
+    "correct": 40,
+    "accuracy": 1.0,
+    "threshold": 0.95,
+    "meets_threshold": true,
+    "tampering_suspected": 5
+  },
+  "per_label": {
+    "Microsoft Office": {
+      "correct": 10,
+      "total": 10
+    },
+    "python-docx/openpyxl": {
+      "correct": 10,
+      "total": 10
+    },
+    "WPS Office": {
+      "correct": 5,
+      "total": 5
+    },
+    "LibreOffice": {
+      "correct": 10,
+      "total": 10
+    },
+    "Google Docs/Sheets": {
+      "correct": 5,
+      "total": 5
+    }
+  },
+  "candidate_coverage": {
+    "covered": 40,
+    "total": 40,
+    "ratio": 1.0
+  },
+  "unique_sha256": {
+    "evaluated": 40,
+    "correct": 40,
+    "accuracy": 1.0
+  },
+  "excluded": [
+    {
+      "id": "run-f5736818-openpyxl-06",
+      "software": "openpyxl",
+      "status": "skipped"
+    },
+    {
+      "id": "run-f5736818-openpyxl-07",
+      "software": "openpyxl",
+      "status": "skipped"
+    },
+    {
+      "id": "run-f5736818-openpyxl-08",
+      "software": "openpyxl",
+      "status": "skipped"
+    },
+    {
+      "id": "run-f5736818-openpyxl-09",
+      "software": "openpyxl",
+      "status": "skipped"
+    },
+    {
+      "id": "run-f5736818-openpyxl-10",
+      "software": "openpyxl",
+      "status": "skipped"
+    }
+  ]
+}
