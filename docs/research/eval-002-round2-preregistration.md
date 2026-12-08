@@ -180,3 +180,24 @@ thấy P1 và P2 thay đổi gì.
 - Bố cục Send to có thể đổi theo bản Windows. Profile P1 chỉ được đo trên 10.0.26200; tập kiểm
   tra chạy trên 10.0.26300.
 - Các giới hạn của vòng 1 (tập nhỏ, không mù, host và VM không độc lập hoàn toàn) vẫn giữ.
+
+## Phụ lục A. Kiểm tra mục 3.2 trên tập phát triển (9/12/2026, trước mẫu kiểm tra đầu tiên)
+
+So `main` (`ba9080a`) với nhánh này (`8770d8e`, đã có P1, P2 và sửa đổi 1). Evaluator
+`experiments/evaluate_classifier.py`, predictor `api`, rồi chạy lại catalog vòng 2 bằng predictor
+`cli`: kết quả từng mẫu giống hệt bản `api`. So từng mẫu theo `predicted`, `outcome`,
+`os_outcome`, `top_candidates` và `top_score`.
+
+| Tập | Catalog | Kết quả |
+| --- | --- | --- |
+| Vòng 1, tập kiểm tra (`metadata.json` SHA-256 `779b3202…f918`, 35 mẫu + 10 mẫu tác giả) | bài báo | giống hệt `main` ở cả 45 dòng; công cụ đúng 16/27 như #45 |
+| như trên | bài báo + tự đo | chỉ đổi đúng 4 mẫu `UNKNOWN` của #45, cả 4 thành `correct`. Công cụ đúng 23/27 → **27/27**, Windows 15/19 → **19/19**. Không có `wrong` hay `AMBIGUOUS` |
+| Tập tự sinh 25/11 (`data/metadata.json` SHA-256 `998b256d…2510`, 26 mẫu dùng được) + PKZIP của tác giả | bài báo | giống hệt `main` ở cả 50 dòng |
+| như trên | bài báo + tự đo | giống hệt `main` ở cả 50 dòng. OS 18/18, Windows 12/12. Tác giả: OS 15/17, Windows 10/10, như trước |
+
+Các mẫu vẫn chưa đúng đều đã như vậy trên `main`:
+- 2 mẫu `ditto` ngoài catalog (`UNKNOWN`);
+- 2 mẫu macOS của tác giả (`set4-MAC_compress` `AMBIGUOUS`, `set4-MAC_zip` `wrong`).
+
+Cả hai điều kiện của mục 3.2 đều đạt. Con số 27/27 là trên tập phát triển, nơi P1 và P2 được đo,
+nên **không** phải kết quả nghiệm thu.
