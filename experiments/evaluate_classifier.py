@@ -138,8 +138,10 @@ DEFINITIONS = {
     ),
     "tool_accuracy_scope": "Included, in-catalog samples (overall) / with truth OS Windows.",
     "os_accuracy_scope": (
-        "Included samples whose truth OS maps to a catalogue OS, in-catalog and out-of-catalog "
-        "applications alike."
+        "Threshold (pre-registration §5.3): included samples whose truth OS maps to a catalogue "
+        "OS and whose truth label is in the catalog scored (paper labels, plus observed-only "
+        "labels with --observed-profiles). metrics.*.os.os_accuracy keeps the former all-mapped "
+        "figure, out-of-catalog applications included, for reference only."
     ),
     "precision": (
         "TP(X) / unique top-1 predictions of X among in-catalog samples. "
@@ -714,8 +716,18 @@ def classification_metrics(
     }
 
 
-def os_metrics(results: Sequence[SampleResult]) -> Dict[str, Any]:
+def _os_in_catalog(result: SampleResult, observed_labels: Sequence[str]) -> bool:
+    truth = result.truth
+    if truth is None:
+        return False
+    return truth.in_catalog or label_of(truth.os, truth.application) in observed_labels
+
+
+def os_metrics(
+    results: Sequence[SampleResult], observed_labels: Sequence[str] = ()
+) -> Dict[str, Any]:
     scoped = [r for r in results if r.included and r.truth and r.truth.os is not None]
+    in_catalog = [r for r in scoped if _os_in_catalog(r, observed_labels)]
     outcomes = Counter(r.os_outcome for r in scoped)
     per_os: Dict[str, Any] = {}
     for os_name in sorted({r.truth.os for r in scoped if r.truth and r.truth.os}):
@@ -724,6 +736,9 @@ def os_metrics(results: Sequence[SampleResult]) -> Dict[str, Any]:
     unmapped = sum(1 for r in results if r.included and r.truth and r.truth.os is None)
     return {
         "os_accuracy": _ratio(outcomes["correct"], len(scoped)),
+        "os_accuracy_in_catalog": _ratio(
+            sum(1 for r in in_catalog if r.os_outcome == "correct"), len(in_catalog)
+        ),
         "outcomes": {
             k: outcomes.get(k, 0) for k in ("correct", "wrong", UNKNOWN, AMBIGUOUS, ERROR)
         },
@@ -796,6 +811,7 @@ def threshold_check(
     return {
         "os_accuracy": {
             "target": THRESHOLDS["os_accuracy"],
+            "scope": "in_catalog",
             "observed": os_ratio,
             "coverage_complete": os_complete,
             "missing": sorted(set(coverage["catalog_os"]) - set(coverage["observed_os"])),
@@ -863,7 +879,7 @@ def metric_block(
 ) -> Dict[str, Any]:
     block = {
         "classification": classification_metrics(results, labels),
-        "os": os_metrics(results),
+        "os": os_metrics(results, observed_labels),
         "candidate_coverage": candidate_coverage(results),
         "out_of_catalog": out_of_catalog_report(results),
     }
@@ -937,7 +953,7 @@ def build_report(
         "coverage": coverage,
         "metrics": {"raw": raw_block, "unique_sha256": unique_block},
         "thresholds": threshold_check(
-            unique_block["os"]["os_accuracy"],
+            unique_block["os"]["os_accuracy_in_catalog"],
             unique_block["classification"]["windows_tool_accuracy"],
             coverage,
         ),
