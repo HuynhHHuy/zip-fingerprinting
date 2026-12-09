@@ -289,10 +289,10 @@ def test_linux_host_is_not_relabelled_ubuntu(tmp_path):
     assert row.os_outcome == "truth_os_unmapped"
 
 
-def heldout_run(run_id, samples, os_name, os_label):
+def heldout_run(run_id, samples, os_name, os_label, set_name="heldout"):
     """A run as scripts/generate_heldout.py records it (set, os and os_label)."""
     environment = {"os": os_name, "os_label": os_label}
-    return {"run_id": run_id, "set": "heldout", "environment": environment, "samples": samples}
+    return {"run_id": run_id, "set": set_name, "environment": environment, "samples": samples}
 
 
 def heldout_sample(data_dir, run_id, tool_id, application, payload):
@@ -754,3 +754,49 @@ def test_different_label_tie_stays_ambiguous():
     ]
     assert ev.decide_top1(tied) == (None, ev.AMBIGUOUS)
     assert sorted(ev.top_candidates(tied)[1]) == ["Windows/Bandizip", "Windows/Compressed folder"]
+
+
+# --- #74 round 2: runs of tree set "heldout2" are held-out runs too (amendment 2) --------
+
+
+def test_heldout2_runs_use_the_heldout_truth_labels(tmp_path):
+    d = tmp_path
+    runs = [
+        heldout_run(
+            "run-w2",
+            [
+                heldout_sample(d, "run-w2", "winzip", "WinZip", b"W2"),
+                heldout_sample(d, "run-w2", "compressed_folder", "Compressed folder", b"C2"),
+            ],
+            "Windows",
+            "Windows",
+            set_name="heldout2",
+        ),
+        heldout_run(
+            "run-u2",
+            [
+                heldout_sample(d, "run-u2", "7zip", "7-Zip", b"U7"),
+                heldout_sample(d, "run-u2", "compress", "Compress", b"U2"),
+            ],
+            "Linux",
+            "Ubuntu",
+            set_name="heldout2",
+        ),
+    ]
+    predictor = stub({key: [] for key in (b"W2", b"C2", b"U7", b"U2")})
+    results = ev.evaluate_samples(ev.load_catalogue(write_catalogue(d, runs)), d, predictor)
+    truth = {(r.run_id, r.tool_id): r.truth for r in results}
+    assert truth[("run-w2", "winzip")].label == "Windows/WinZip"
+    assert truth[("run-w2", "compressed_folder")].label == "Windows/Compressed folder"
+    assert truth[("run-u2", "7zip")].label == "Ubuntu/7-Zip"
+    assert truth[("run-u2", "compress")].label == "Ubuntu/Compress"
+    assert all(t.in_catalog for t in truth.values())
+
+
+def test_heldout_sets_follow_the_generator_tree_sets():
+    spec = importlib.util.spec_from_file_location(
+        "prepare_heldout_for_sets", ROOT / "scripts/prepare_heldout.py"
+    )
+    trees = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(trees)
+    assert set(ev.HELDOUT_SETS) == set(trees.TREE_SETS)

@@ -63,6 +63,9 @@ TOOL_LABELS = {"7zip": "7-Zip", "winrar": "WinRAR", "bandizip": "Bandizip"}
 # catalog by label alone: PowerShell and ditto are not paper labels and stay out of catalog.
 # Copy of scripts/generate_heldout.APPLICATIONS; a test keeps the two equal.
 HELDOUT_SET = "heldout"
+# Every tree set of scripts/prepare_heldout.py is a held-out set with the same truth rules
+# (#74 round 2, amendment 2); a test keeps the two equal.
+HELDOUT_SETS = (HELDOUT_SET, "heldout2")
 HELDOUT_OS_LABELS = ("Windows", "macOS", "Ubuntu")
 HELDOUT_TOOL_LABELS = {
     "7zip": "7-Zip",
@@ -380,7 +383,7 @@ def ground_truth(run: Dict[str, Any], sample: Dict[str, Any], labels: Iterable[s
     environment = run.get("environment") or {}
     host = environment.get("os")
     tool_id = sample.get("tool_id")
-    if run.get("set") == HELDOUT_SET:
+    if run.get("set") in HELDOUT_SETS:
         recorded = environment.get("os_label")
         os_name = recorded if recorded in HELDOUT_OS_LABELS else None
         application = HELDOUT_TOOL_LABELS.get(tool_id) if isinstance(tool_id, str) else None

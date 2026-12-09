@@ -201,3 +201,24 @@ Các mẫu vẫn chưa đúng đều đã như vậy trên `main`:
 
 Cả hai điều kiện của mục 3.2 đều đạt. Con số 27/27 là trên tập phát triển, nơi P1 và P2 được đo,
 nên **không** phải kết quả nghiệm thu.
+
+## Phụ lục B. Sửa đổi 2 (sau lần chạy evaluator đầu tiên): nhãn đúng của run `heldout2`
+
+**Phát hiện.** Lần chạy đầu cho ba catalog (9/12/2026, bundle `metadata.json` SHA-256
+`55bf76c8…c326`, đã đăng trên #22 trước khi chạy) báo `insufficient_coverage`. Nguyên nhân:
+WinZip, Compressed folder và mọi mẫu Ubuntu bị xếp vào "ngoài catalog".
+
+**Nguyên nhân.** `ground_truth` trong `experiments/evaluate_classifier.py` chỉ dùng cách gán nhãn
+của tập held-out (mục 5 vòng 1: OS từ `os_label`, công cụ từ `tool_id`) khi run có
+`set == "heldout"`. Run `heldout2` rơi về nhánh của tập phát triển cũ. Nhánh đó chỉ biết 7-Zip,
+WinRAR, Bandizip và không có nhãn Ubuntu. Lỗi này nằm ở phần gán **nhãn đúng**, không nằm ở
+classifier. Mục 5 của bản đăng ký này yêu cầu giữ nguyên cách đếm của vòng 1, nên kết quả lần
+chạy đầu không đúng với điều đã đăng ký.
+
+**Sửa.** `HELDOUT_SETS = ("heldout", "heldout2")`. Test mới yêu cầu tập này bằng đúng các bộ cây
+của `prepare_heldout.py`. Không có luật, profile, ngưỡng hay mẫu nào thay đổi.
+
+**Cách chạy lại.** Mỗi catalog được chấm lại đúng một lần nữa với evaluator đã sửa. Báo cáo ghi
+cả lần chạy đầu và kiểm tra rằng, ở mọi mẫu, `candidates` (dự đoán của classifier) giống hệt lần
+chạy đầu. Chỉ có nhãn đúng và các con số đếm thay đổi. Ba báo cáo của lần chạy đầu được giữ lại
+làm bằng chứng. Catalog vòng 1 được chạy từ `main` (`ba9080a`) với cùng hai dòng sửa ở evaluator.
