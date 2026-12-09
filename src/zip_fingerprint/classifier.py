@@ -28,12 +28,17 @@ class AutomatedClassifier:
         if features.get("summary", {}).get("total_entries") == 0:
             return []
         operating_systems = self.estimate_program_2(features)
-        candidates = [
-            rule
-            for rule in self.estimate_program_1(features)
-            if rule.target_os in operating_systems
-        ]
-        if len(candidates) == 1:
+        # Filter on the host byte each rule records. For every paper rule this is the same as
+        # filtering on its OS (Windows <-> 0, macOS/Ubuntu <-> 3); an observed profile may
+        # record a Unix host byte for a Windows tool (#74, Windows 11 "Send to").
+        host = features.get("high_weight", {}).get("host_os")
+        candidates = (
+            [rule for rule in self.estimate_program_1(features) if rule.host_os_code == host]
+            if operating_systems
+            else []
+        )
+        # Rules sharing one label (#74 section 3.1) are one environment: a unique label is HIGH.
+        if len({(rule.target_os, rule.application) for rule in candidates}) == 1:
             rule = candidates[0]
             return [
                 CandidateEnvironment(
@@ -143,7 +148,14 @@ class AutomatedClassifier:
                 pair[0].application,
             )
         )
-        results = [candidate for candidate, _ in ranked]
+        # Keep only the best-ranked candidate of each label (#74 section 3.1).
+        seen = set()
+        results = []
+        for candidate, _ in ranked:
+            label = (candidate.target_os, candidate.application)
+            if label not in seen:
+                seen.add(label)
+                results.append(candidate)
         if len(results) > 1 and results[0].confidence == results[1].confidence:
             for candidate in results:
                 if candidate.confidence == results[0].confidence:

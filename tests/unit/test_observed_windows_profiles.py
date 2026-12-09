@@ -23,6 +23,7 @@ from zip_fingerprint.constants import (
 from zip_fingerprint.extractor import StructuralFeatureExtractor
 from zip_fingerprint.observed_rules import (
     POWERSHELL_APPLICATION,
+    ROUND2_PROFILES,
     WINDOWS_CREATION_PROFILES,
     get_observed_catalog,
     get_observed_rules,
@@ -168,7 +169,9 @@ def test_paper_rules_leave_new_fields_unset():
 
 def test_observed_catalog_refines_windows_paper_rules_and_adds_powershell():
     paper = {(r.target_os, r.application): r for r in get_all_rules()}
-    catalog = get_observed_catalog()
+    # Round-2 profiles (#74) sit next to a same-label rule: see test_observed_round2_profiles.
+    round2 = [p.rule for p in ROUND2_PROFILES]
+    catalog = [r for r in get_observed_catalog() if not any(r is q for q in round2)]
     by_env = {}
     for rule in catalog:
         assert (rule.target_os, rule.application) not in by_env, "duplicate environment"

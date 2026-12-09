@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "issues": [
+    22,
+    74
+  ],
+  "preregistration": "docs/research/eval-002-round2-preregistration.md",
+  "amendments": {
+    "1": "12cdcad (host-byte candidate filter, before implementation)",
+    "2": "789cea7 (held-out truth labels for set heldout2, after the first evaluator run; predictions unchanged)"
+  },
+  "generation_commit": "963390a5643f824fd7797e367cb634717fd90ab7",
+  "evaluation_commit": "789cea7cbecf5350d051261cc2910d76b2f96819",
+  "round1_catalog_commit": "ba9080a01e4d26326f39b47212ed7ec8ae3f2aa9",
+  "evaluator": "experiments/evaluate_classifier.py --predictor cli [--observed-profiles]; round-1 catalog: --predictor api from ba9080a with the amendment-2 evaluator",
+  "runs_per_catalog": "1 after amendment 2 (plus 1 invalid first run, published with prefix run1-invalid-)",
+  "first_run_check": {
+    "candidates_identical_all_samples": true,
+    "samples": 44,
+    "catalogs": 3
+  },
+  "source_bundle": {
+    "metadata.json": "55bf76c8a0cb52bb09bef2bc0fca73e779e7e663f6af4157d2d975af44b1c326",
+    "SHA256SUMS.txt": "ecd5e57c0a8bf4d451095f0dc10b8a899ad41d35bd58df119596cb5ae5daee40",
+    "published": "https://github.com/HuynhHHuy/zip-fingerprinting/issues/22#issuecomment-7538447975"
+  },
+  "vm_disc": {
+    "name": "heldout2-data.iso",
+    "sha256": "6f6b8f7d96e3a34b5010aaf8b517b10c3a1e27e7b119363d0e051398e4c465a1"
+  },
+  "macos_workflow_run": "https://github.com/HuynhHHuy/zip-fingerprinting/actions/runs/48180887942",
+  "public_bundle": {
+    "metadata.json": "9bfbe574d7994987bffdde3e4389473d4db69259a148de29fa065781b0aace1d",
+    "SHA256SUMS.txt": "4b054b45c1c8f41342622bdf11319b89e3833d040a52ce2824f274eb5dc55f15",
+    "REDACTIONS.json": "d479914c8de46003215ee03837deb3fa430c0144a99222ef4aa6bbb57e0d34c0",
+    "sample_zips_identical_to_source": "36/36",
+    "screenshots_withheld": 6
+  },
+  "release": {
+    "tag": "evidence-ph7-eval-002-round2-2026-12-09",
+    "url": "https://github.com/HuynhHHuy/zip-fingerprinting/releases/tag/evidence-ph7-eval-002-round2-2026-12-09",
+    "assets_sha256": {
+      "heldout2-bundle-2026-12-09-public.zip": "543242ef0331fbe61066a9f6aa13099ed27ce068568def22c4da83e10749c9ae",
+      "heldout2-observed.json": "9b1d7fc280689c304bcb00682bce9f6829cba8786b941d3526728577e763470a",
+      "heldout2-paper.json": "f9bf32fc91892d16eef7e2208a8ac23f469a49054808e5d71f9949fe4234b071",
+      "heldout2-round1-catalog.json": "379a9461eb9acc431f994cd51e440cc9fb00b2900483c1ecd6218e39725a8849",
+      "run1-invalid-heldout2-observed.json": "d90430b71374237f0325a41bcb2aa09bd87d7174fd644b95fe8e28867de8d087",
+      "run1-invalid-heldout2-paper.json": "80421b54dc0761bea376ad61846940b3043d03f7cfb829ef8530a590165dd5a9",
+      "run1-invalid-heldout2-round1-catalog.json": "58f85e72032fc040228f6097cab344bf8a3e4c46e31296b8652b536af6ad4d34"
+    },
+    "verified_after_download": true,
+    "verification": "gh release download; sha256sum -c ASSETS-SHA256SUMS.txt; inner SHA256SUMS.txt; generate_heldout.py verify"
+  },
+  "runs": [
+    "run-020u1ah4",
+    "run-1ku9kqe4",
+    "run-2r1t2vsz",
+    "run-7eqe09m8",
+    "run-8ixkt9g2",
+    "run-g72qsjiv",
+    "run-goyhbx4t",
+    "run-nk3cvxeq",
+    "run-v6mgjndt",
+    "run-yi46ocqd"
+  ],
+  "counts": {
+    "catalogue_samples": 44,
+    "by_status": {
+      "generated": 35,
+      "failed": 1,
+      "skipped": 8
+    },
+    "included": 35,
+    "unique_sha256": 35,
+    "sha256_seen_in_multiple_runs": 0
+  },
+  "results": {
+    "paper": {
+      "thresholds": {
+        "os_accuracy": {
+          "numerator": 29,
+          "denominator": 35,
+          "status": "not_met"
+        },
+        "windows_tool_accuracy": {
+          "numerator": 9,
+          "denominator": 19,
+          "status": "not_met"
+        }
+      },
+      "tool_accuracy_in_catalog": {
+        "numerator": 17,
+        "denominator": 27
+      },
+      "outcomes": {
+        "correct": 17,
+        "wrong": 6,
+        "UNKNOWN": 4,
+        "AMBIGUOUS": 0,
+        "ERROR": 0
+      },
+      "report_asset": "heldout2-paper.json"
+    },
+    "paper+observed_round2": {
+      "thresholds": {
+        "os_accuracy": {
+          "numerator": 33,
+          "denominator": 35,
+          "status": "not_met"
+        },
+        "windows_tool_accuracy": {
+          "numerator": 19,
+          "denominator": 19,
+          "status": "met"
+        }
+      },
+      "tool_accuracy_in_catalog": {
+        "numerator": 27,
+        "denominator": 27
+      },
+      "outcomes": {
+        "correct": 27,
+        "wrong": 0,
+        "UNKNOWN": 0,
+        "AMBIGUOUS": 0,
+        "ERROR": 0
+      },
+      "report_asset": "heldout2-observed.json"
+    },
+    "round1_catalog_comparison": {
+      "thresholds": {
+        "os_accuracy": {
+          "numerator": 29,
+          "denominator": 35,
+          "status": "not_met"
+        },
+        "windows_tool_accuracy": {
+          "numerator": 15,
+          "denominator": 19,
+          "status": "not_met"
+        }
+      },
+      "tool_accuracy_in_catalog": {
+        "numerator": 23,
+        "denominator": 27
+      },
+      "outcomes": {
+        "correct": 23,
+        "wrong": 0,
+        "UNKNOWN": 4,
+        "AMBIGUOUS": 0,
+        "ERROR": 0
+      },
+      "report_asset": "heldout2-round1-catalog.json"
+    }
+  },
+  "decision": "paper+observed round 2: windows_tool_accuracy met (19/19), os_accuracy not_met (33/35, both misses are out-of-catalog ditto); #22 stays open (round-2 pre-registration section 5)"
+}

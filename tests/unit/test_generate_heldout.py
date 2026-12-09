@@ -542,3 +542,110 @@ def test_manual_compressed_folder_import_validates_against_the_ascii_tree(tmp_pa
     )
     (sample,) = report["samples"]
     assert sample["status"] == "generated" and sample["source_tree"] == "ascii_only"
+
+
+# ------------------------------------------------------ round 2 (#74): tree set "heldout2"
+BANG = unicodedata.normalize("NFC", "bảng-tóm-tắt.txt")
+BAOGOSEO = unicodedata.normalize("NFC", "보고서.txt")
+ROUND2_PREREGISTRATION = "docs/research/eval-002-round2-preregistration.md"
+
+
+def test_heldout2_run_uses_its_own_tree_folder_and_preregistration(tmp_path, fake_zip):
+    report = run_fake(tmp_path, tree_set="heldout2")
+    assert report["summary"] == {"generated": 2, "skipped": 0, "failed": 0}
+    assert report["set"] == "heldout2" and report["preregistration"] == ROUND2_PREREGISTRATION
+    assert report["metadata_path"].startswith("heldout2/run-")
+    by_variant = {row["variant"]: row for row in report["samples"]}
+    folder = {row["name"] for row in by_variant["folder"]["validation"]["files"]}
+    assert "heldout2/notes-2027.txt" in folder and f"heldout2/{BANG}" in folder
+    contents = {row["name"] for row in by_variant["contents"]["validation"]["files"]}
+    assert "notes-2027.txt" in contents and "nested/bundle.zip" in contents
+    sample_dir = tmp_path / by_variant["folder"]["source_path"]
+    manifest = json.loads((sample_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["set"] == "heldout2"
+    assert by_variant["folder"]["source_manifest_sha256"] == gen.sha256(
+        sample_dir / "manifest.json"
+    )
+    (run,) = ev.load_catalogue(tmp_path / "metadata.json")["runs"]
+    for sample in run["samples"]:
+        data, reason = ev.verify_artifact(tmp_path, sample)
+        assert reason is None and data
+
+
+def test_round1_and_round2_runs_are_never_mixed(tmp_path, fake_zip):
+    run_fake(tmp_path / "a")
+    with pytest.raises(ValueError, match="mix"):
+        run_fake(tmp_path / "a", tree_set="heldout2")
+    run_fake(tmp_path / "b", tree_set="heldout2")
+    with pytest.raises(ValueError, match="mix"):
+        run_fake(tmp_path / "b")
+    with pytest.raises(ValueError, match="Not a held-out run"):
+        gen.merge([tmp_path / "a"], tmp_path / "bundle", tree_set="heldout2")
+    catalogue = gen.merge([tmp_path / "b"], tmp_path / "bundle", tree_set="heldout2")
+    assert [run["set"] for run in catalogue["runs"]] == ["heldout2"]
+    assert gen.verify(tmp_path / "bundle") == []
+
+
+def test_unknown_tree_set_is_refused_before_any_write(tmp_path, fake_zip):
+    with pytest.raises(ValueError):
+        run_fake(tmp_path / "data", tree_set="heldout3")
+    assert not (tmp_path / "data").exists()
+
+
+def test_heldout2_compressed_folder_uses_its_ascii_only_tree(tmp_path, fake_shell):
+    report = run_shell(tmp_path, tree_set="heldout2")
+    assert report["summary"] == {"generated": 2, "skipped": 0, "failed": 0}
+    for sample in report["samples"]:
+        assert sample["source_tree"] == "ascii_only"
+        names = {row["name"] for row in sample["validation"]["files"]}
+        assert names and all(name.isascii() for name in names)
+    assert report["zipfldr_precheck"]["full_tree_rejected_names"] == sorted(
+        ["heldout2/" + BANG, "heldout2/" + BAOGOSEO]
+    )
+
+
+def test_heldout2_manual_import_validates_against_the_heldout2_tree(tmp_path):
+    archive = tmp_path / "gui.zip"
+    spec = gen._spec("folder", tmp_path, tree_set="heldout2")
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, data in sorted(spec["expected"].items()):
+            zf.writestr(name, data)
+    report = import_fake(tmp_path / "data", archive, [screenshot(tmp_path)], tree_set="heldout2")
+    (sample,) = report["samples"]
+    assert sample["status"] == "generated", sample.get("reason")
+    assert report["set"] == "heldout2" and sample["path"].startswith("heldout2/run-")
+    round1 = manual_archive(tmp_path / "old.zip", "folder")
+    failed = import_fake(tmp_path / "data", round1, [screenshot(tmp_path)], tree_set="heldout2")
+    assert failed["samples"][0]["status"] == "failed"
+
+
+def test_cli_set_flag_for_merge(tmp_path, fake_zip):
+    run_fake(tmp_path / "data", tree_set="heldout2")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "merge",
+            "--set",
+            "heldout2",
+            "--output",
+            str(tmp_path / "bundle"),
+            str(tmp_path / "data"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    refused = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "merge",
+            "--output",
+            str(tmp_path / "x"),
+            str(tmp_path / "data"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert refused.returncode != 0 and "Not a held-out run" in refused.stderr

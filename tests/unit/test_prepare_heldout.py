@@ -234,3 +234,112 @@ def test_cli_ascii_only_flag(tmp_path):
     assert result.returncode == 0, result.stderr
     manifest = json.loads((tmp_path / "out/manifest.json").read_text(encoding="utf-8"))
     assert manifest["tree"] == "ascii_only"
+
+
+# ------------------------------------------------------ round 2 (#74): tree "heldout2"
+
+ROUND1_MANIFEST_SHA256 = {
+    # source_manifest_sha256 recorded by every round-1 run (bundle 2026-11-30)
+    False: "63164dfa72dbe6b082121351587ed66a93dcc3de801d86dd9e6f60eef774348a",
+    True: "b331b9dfd4587330a314665c6801d9e94b46b1617ad6952ac670fd71bdb229df",
+}
+FIXED_NS_2 = 1796817600000000000  # 2026-12-09 12:00:00 UTC
+BANG = unicodedata.normalize("NFC", "bảng-tóm-tắt.txt")
+BAOGOSEO = unicodedata.normalize("NFC", "보고서.txt")
+TREE2_PATHS = {
+    "heldout2",
+    "heldout2/notes-2027.txt",
+    "heldout2/media",
+    "heldout2/media/values.tsv",
+    "heldout2/media/chart.png",
+    "heldout2/media/blank",
+    "heldout2/nested",
+    "heldout2/nested/bundle.zip",
+    f"heldout2/{BANG}",
+    f"heldout2/{BAOGOSEO}",
+}
+
+
+@pytest.mark.parametrize("ascii_only", [False, True])
+def test_round1_tree_bytes_are_unchanged(tmp_path, ascii_only):
+    heldout.create_heldout_tree(tmp_path, ascii_only=ascii_only)
+    digest = hashlib.sha256((tmp_path / "manifest.json").read_bytes()).hexdigest()
+    assert digest == ROUND1_MANIFEST_SHA256[ascii_only]
+
+
+def test_heldout2_tree_matches_round2_section_4_1(tmp_path):
+    manifest = heldout.create_heldout_tree(tmp_path, tree_set="heldout2")
+    # Stat known paths before enumerating directories or reading payloads (atime).
+    for path in [tmp_path, *(tmp_path / name for name in TREE2_PATHS | {"manifest.json"})]:
+        info = path.stat()
+        assert (info.st_mtime_ns, info.st_atime_ns) == (FIXED_NS_2, FIXED_NS_2), path
+    found = {p.relative_to(tmp_path).as_posix() for p in (tmp_path / "heldout2").rglob("*")}
+    assert found | {"heldout2"} == TREE2_PATHS
+    assert not list((tmp_path / "heldout2/media/blank").iterdir())
+    assert not (tmp_path / "heldout").exists()
+    assert manifest["set"] == "heldout2" and manifest["tree"] == "full"
+    assert manifest == heldout.heldout_manifest(tree_set="heldout2")
+    assert "eval-002-round2-preregistration" in manifest["description"]
+
+
+def test_heldout2_shares_no_name_or_payload_with_round1():
+    one = heldout.heldout_payloads()
+    two = heldout.heldout_payloads(tree_set="heldout2")
+    names = lambda payloads: {Path(n).name for n in payloads}  # noqa: E731
+    assert not names(one) & names(two)
+    assert not {hashlib.sha256(d).digest() for d in one.values()} & {
+        hashlib.sha256(d).digest() for d in two.values()
+    }
+
+
+def test_heldout2_payload_shapes(tmp_path):
+    heldout.create_heldout_tree(tmp_path, tree_set="heldout2")
+    root = tmp_path / "heldout2"
+    notes = (root / "notes-2027.txt").read_bytes()
+    assert notes.isascii() and 4500 <= len(notes) <= 5500
+    values = (root / "media/values.tsv").read_bytes().decode("ascii").splitlines()
+    assert values[0].count("\t") >= 2 and all(
+        v.count("\t") == values[0].count("\t") for v in values
+    )
+    chart = (root / "media/chart.png").read_bytes()
+    assert chart[:8] == b"\x89PNG\r\n\x1a\n" and 19000 <= len(chart) <= 22000
+    assert len(zlib.compress(chart, 9)) >= 0.95 * len(chart)
+    with zipfile.ZipFile(root / "nested/bundle.zip") as nested:
+        assert nested.testzip() is None
+        (info,) = nested.infolist()
+        assert info.compress_type == zipfile.ZIP_DEFLATED
+        assert info.date_time == (2026, 12, 9, 12, 0, 0)
+    for name in (BANG, BAOGOSEO):
+        assert name in os.listdir(root)
+        assert (root / name).read_text(encoding="utf-8").strip()
+
+
+def test_heldout2_ascii_only_and_reruns(tmp_path):
+    full = heldout.heldout_payloads(tree_set="heldout2")
+    ascii_only = heldout.heldout_payloads(ascii_only=True, tree_set="heldout2")
+    assert set(full) - set(ascii_only) == {f"heldout2/{BANG}", f"heldout2/{BAOGOSEO}"}
+    first = heldout.create_heldout_tree(tmp_path / "a", ascii_only=True, tree_set="heldout2")
+    again = heldout.create_heldout_tree(tmp_path / "a", ascii_only=True, tree_set="heldout2")
+    other = heldout.create_heldout_tree(tmp_path / "b", ascii_only=True, tree_set="heldout2")
+    assert first == again == other and first["tree"] == "ascii_only"
+    assert snapshot(tmp_path / "a") == snapshot(tmp_path / "b")
+
+
+def test_unknown_tree_set_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        heldout.heldout_payloads(tree_set="heldout3")
+    with pytest.raises(ValueError):
+        heldout.create_heldout_tree(tmp_path, tree_set="heldout3")
+    assert not list(tmp_path.iterdir())
+
+
+def test_cli_set_flag(tmp_path):
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--output", str(tmp_path / "out"), "--set", "heldout2"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads((tmp_path / "out/manifest.json").read_text(encoding="utf-8"))
+    assert manifest["set"] == "heldout2"
+    assert (tmp_path / "out/heldout2/notes-2027.txt").is_file()
