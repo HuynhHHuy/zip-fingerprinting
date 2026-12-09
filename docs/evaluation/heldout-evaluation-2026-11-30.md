@@ -75,6 +75,11 @@ nguyên từ ngày 25/11. Nếu chỉ tính mẫu trong catalog thì OS đúng 2
 đều là `UNKNOWN`, không mẫu nào bị đoán sai OS. Theo từng OS: Ubuntu 6/6, Windows 21/25,
 macOS 2/4 (2 mẫu không đạt là `ditto`).
 
+> **Ghi chú (9/12/2026).** Bản đăng ký trước (mục 5.3) đặt ngưỡng OS trên mẫu trong catalog. Con số
+> 29/35 ở trên dùng phạm vi rộng hơn của evaluator. Lỗi này được đính chính ở
+> [báo cáo vòng 2, mục 5](heldout2-evaluation-2026-12-09.md#5-đính-chính-ngưỡng-os-tính-theo-định-nghĩa-đã-đăng-ký).
+> Kết luận của vòng 1 không đổi, vì công cụ Windows chỉ đúng 15/19.
+
 ### 3.2 Ma trận nhầm lẫn (mẫu trong catalog)
 
 | Nhãn thật | Catalog bài báo | Bài báo + tự đo |

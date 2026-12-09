@@ -2,19 +2,27 @@
 
 ## Kết quả
 
-**Không đạt cả hai ngưỡng, nên #22 giữ mở** (điểm dừng mục 5 của
-[đăng ký trước vòng 2](../research/eval-002-round2-preregistration.md)).
+> **Đính chính (9/12/2026, [mục 5](#5-đính-chính-ngưỡng-os-tính-theo-định-nghĩa-đã-đăng-ký)).**
+> Bản đầu của báo cáo kết luận "không đạt" vì chấm ngưỡng OS trên mọi mẫu, kể cả công cụ ngoài
+> catalog. Cả hai bản đăng ký trước đặt ngưỡng OS trên **mẫu trong catalog**. Chấm lại theo đúng
+> định nghĩa đó, catalog vòng 2 **đạt cả hai ngưỡng**. Dự đoán không đổi ở cả 44 mẫu.
+
+**Đạt cả hai ngưỡng và đủ độ phủ.** Theo điểm dừng mục 5 của
+[đăng ký trước vòng 2](../research/eval-002-round2-preregistration.md), báo cáo này **đề xuất đóng
+#22**, ghi rõ ngưỡng đạt nhờ profile tự đo của vòng 1 và vòng 2.
 
 Với catalog bài báo + profile tự đo vòng 2:
 
 | Chỉ số | Kết quả | Ngưỡng | Trạng thái |
 | --- | --- | --- | --- |
 | Công cụ Windows | 19/19 = 100 % | ≥ 90 % | **đạt** |
-| OS | 33/35 = 94,3 % | 100 % | **không đạt** |
+| OS, mẫu trong catalog | 33/33 = 100 % | 100 % | **đạt** |
 
-Độ phủ đủ. Hai mẫu làm hỏng ngưỡng OS là `ditto` trên macOS. Đây là công cụ ngoài catalog:
-classifier không trả ứng viên nào nên trả về `UNKNOWN`. Mẫu số OS gồm cả mẫu ngoài catalog. Định
-nghĩa này giữ nguyên từ vòng 1, và vòng 1 cũng đã tính đúng hai mẫu `ditto` này.
+Hai mẫu `ditto` trên macOS là công cụ ngoài catalog. Classifier không trả ứng viên nào nên trả về
+`UNKNOWN`, không đoán sai OS. Theo bản đăng ký, hai mẫu này được báo riêng và không thuộc ngưỡng.
+Nếu tính cả chúng thì OS là 33/35; con số này chỉ để tham khảo.
+
+Catalog bài báo (con số tái hiện) vẫn không đạt: công cụ Windows 9/19, OS 23/27.
 
 **Với mẫu trong catalog:**
 - **Catalog vòng 2:** 27/27 đúng. Không có `wrong`, `AMBIGUOUS` hay `UNKNOWN`.
@@ -115,10 +123,17 @@ Manifest nằm ở
 | Chỉ số | Ngưỡng | Bài báo (tái hiện) | Bài báo + tự đo vòng 2 | Catalog vòng 1 (so sánh) |
 | --- | --- | --- | --- | --- |
 | Công cụ Windows, 5 công cụ Bảng 6 | ≥ 90 % | 9/19 = 47,4 %, `not_met` | **19/19 = 100 %, `met`** | 15/19 = 78,9 % |
-| OS | 100 % | 29/35 = 82,9 %, `not_met` | **33/35 = 94,3 %, `not_met`** | 29/35 = 82,9 % |
+| OS, mẫu trong catalog (ngưỡng) | 100 % | 23/27 = 85,2 %, `not_met` | **33/33 = 100 %, `met`** | 29/33 = 87,9 % |
+| OS, mọi mẫu (tham khảo, không phải ngưỡng) | — | 29/35 | 33/35 | 29/35 |
 | Công cụ, mọi mẫu trong catalog | — | 17/27 | 27/27 | 23/27 |
 | `ditto` (ngoài catalog) | — | 2/2 `UNKNOWN` | 2/2 `UNKNOWN` | 2/2 `UNKNOWN` |
 | PowerShell (ngoài catalog bài báo) | — | 6/6 bị gán thành `Windows/Compressed folder` | 6/6 đúng nhãn tự đo | 6/6 đúng nhãn tự đo |
+
+"Trong catalog" theo mục 5.2 của bản đăng ký vòng 1:
+- với catalog bài báo là 27 mẫu, không có PowerShell;
+- với hai catalog có profile tự đo là 33 mẫu, có 6 mẫu PowerShell.
+
+`ditto` luôn ngoài catalog.
 
 OS đúng theo từng OS, với catalog vòng 2:
 - Windows 25/25;
@@ -154,18 +169,16 @@ nhãn khác.
 
 ## 3. Quyết định cho #22
 
-**Không đạt, nên giữ #22 mở.**
-- Con số tái hiện của catalog bài báo: 47,4 % (công cụ Windows) và 82,9 % (OS).
-- Con số mở rộng: 100 % và 94,3 %.
+**Đạt cả hai ngưỡng (đã đính chính), nên đề xuất đóng #22.** Quyết định đóng thuộc về người
+hướng dẫn.
+- **Con số mở rộng** (bài báo + tự đo vòng 2): công cụ Windows 100 %, OS trong catalog 100 %.
+  Ngưỡng đạt **nhờ profile tự đo**: 6 profile của vòng 1 và P1, P2 của vòng 2.
+- **Con số tái hiện** (chỉ catalog bài báo): công cụ Windows 47,4 %, OS trong catalog 85,2 %. Đây
+  vẫn là kết quả âm của việc tái hiện bài báo.
+- **Ngoài catalog:** `ditto` cho `UNKNOWN`, tức classifier từ chối thay vì đoán sai.
 
-Ngưỡng OS 100 % đang tính cả mẫu của công cụ ngoài catalog. Một classifier chỉ dùng profile, như
-ở đây, không thể đạt ngưỡng này nếu tập kiểm tra có một công cụ không có profile, như `ditto`. Đây
-là câu hỏi về **định nghĩa ngưỡng**, để người hướng dẫn quyết định. Báo cáo này không đổi định
-nghĩa sau khi đã thấy kết quả.
-
-Các hướng cho bước tiếp theo, hướng nào cũng cần một đăng ký trước mới:
-- tách ngưỡng OS thành "trong catalog" và "ngoài catalog";
-- hoặc thêm một profile `ditto` rồi đo trên một tập mới.
+Bản đầu của mục này ghi "không đạt" và đề xuất tách ngưỡng OS. Đề xuất đó dựa trên định nghĩa sai.
+Bản đăng ký đã tách ngưỡng như vậy ngay từ đầu (mục 5).
 
 ## 4. Giới hạn
 
@@ -179,6 +192,44 @@ Các hướng cho bước tiếp theo, hướng nào cũng cần một đăng k�
   macOS là môi trường CI.
 - **Thứ tự chạy.** Sửa đổi 2 được làm **sau** lần chạy đầu. Dự đoán không đổi, nhưng thứ tự này lệch
   khỏi quy tắc "chạy một lần" và được ghi lại ở đây.
+- **Chấm lại sau đính chính.** Evaluator được chạy lại sau khi sửa phạm vi ngưỡng OS. Đây là lần
+  chạy thứ ba trên tập này. Dự đoán không đổi, nhưng đây vẫn là một lệch khỏi quy tắc "chạy một
+  lần", được ghi lại ở mục 5.
 - **Bản công bố.** Bản công bố bỏ 6 ảnh chụp GUI và thay đường dẫn cá nhân, tên tài khoản, tên máy
   bằng `<user>` và `<vm-host>`. `REDACTIONS.json` ghi hash trước và sau của từng file bị đổi.
   36/36 ZIP mẫu giống hệt bundle gốc.
+
+## 5. Đính chính: ngưỡng OS tính theo định nghĩa đã đăng ký
+
+**Lỗi.** Cả hai bản đăng ký trước đặt ngưỡng OS là 100 % trên **mẫu trong catalog**:
+- [vòng 1, mục 5.3](../research/eval-002-heldout-preregistration.md), ngày 28/11;
+- [vòng 2, mục 5](../research/eval-002-round2-preregistration.md), ngày 08/12.
+
+Evaluator được viết ngày 20/11, trước cả hai bản, và tính ngưỡng OS trên mọi mẫu có OS thật, kể cả
+công cụ ngoài catalog. Code chưa bao giờ được chỉnh theo bản đăng ký. Bản đầu của báo cáo này lấy
+thẳng con số đó, và viết sai rằng định nghĩa "giữ nguyên từ vòng 1".
+
+**Sửa.** Commit [7afcf66](https://github.com/HuynhHHuy/zip-fingerprinting/commit/7afcf66), theo
+TDD:
+- Ngưỡng OS dùng `os_accuracy_in_catalog`. Phạm vi là nhãn của catalog bài báo; với
+  `--observed-profiles` thì thêm các nhãn chỉ có trong profile tự đo.
+- `os_accuracy` trên mọi mẫu vẫn được giữ trong `metrics.*.os` để tham khảo.
+- Test cũ `test_thresholds_not_met_are_reported` khẳng định ngưỡng OS 4/6 theo định nghĩa sai. Test
+  này được sửa thành 3/5.
+
+**Chấm lại.** Mỗi catalog chạy lại evaluator một lần, cùng lệnh như mục 1.3. Ở cả 3 catalog và cả
+44 mẫu, `candidates`, dự đoán, nhãn đúng và kết quả OS giống hệt lần chạy trước. Chỉ ngưỡng thay
+đổi:
+
+| Catalog | OS (bản đầu) | OS, mẫu trong catalog (đính chính) |
+| --- | --- | --- |
+| Bài báo | 29/35, `not_met` | 23/27, `not_met` |
+| Bài báo + tự đo vòng 2 | 33/35, `not_met` | **33/33, `met`** |
+| Catalog vòng 1 | 29/35 | 29/33 |
+
+Ba báo cáo đính chính nằm trong prerelease
+[`evidence-ph7-eval-002-round2-erratum-2026-12-09`](https://github.com/HuynhHHuy/zip-fingerprinting/releases/tag/evidence-ph7-eval-002-round2-erratum-2026-12-09),
+với tiền tố `erratum-`. Prerelease vòng 2 ban đầu được giữ nguyên.
+
+**Vòng 1 không đổi kết luận.** Catalog tự đo vòng 1 chỉ đúng 15/19 công cụ Windows, nên vẫn không
+đạt dù ngưỡng OS tính theo cách nào.

@@ -155,5 +155,68 @@
       "report_asset": "heldout2-round1-catalog.json"
     }
   },
-  "decision": "paper+observed round 2: windows_tool_accuracy met (19/19), os_accuracy not_met (33/35, both misses are out-of-catalog ditto); #22 stays open (round-2 pre-registration section 5)"
+  "erratum": {
+    "date": "2026-12-09",
+    "issue": 22,
+    "reason": "OS threshold was scored on every sample with a mapped OS (evaluator definition of 2026-11-20); both pre-registrations set it on in-catalog samples (round 1 §5.3, round 2 §5).",
+    "fix_commit": "7afcf66",
+    "rescore": {
+      "runs_per_catalog": 1,
+      "candidates_identical_all_samples": true,
+      "samples": 44,
+      "catalogs": 3,
+      "evaluation_commit": "7afcf66",
+      "round1_catalog_commit": "ba9080a01e4d26326f39b47212ed7ec8ae3f2aa9"
+    },
+    "results": {
+      "paper": {
+        "os_accuracy_in_catalog": {
+          "numerator": 23,
+          "denominator": 27,
+          "status": "not_met"
+        },
+        "windows_tool_accuracy": {
+          "numerator": 9,
+          "denominator": 19,
+          "status": "not_met"
+        }
+      },
+      "paper+observed_round2": {
+        "os_accuracy_in_catalog": {
+          "numerator": 33,
+          "denominator": 33,
+          "status": "met"
+        },
+        "windows_tool_accuracy": {
+          "numerator": 19,
+          "denominator": 19,
+          "status": "met"
+        }
+      },
+      "round1_catalog_comparison": {
+        "os_accuracy_in_catalog": {
+          "numerator": 29,
+          "denominator": 33,
+          "status": "not_met"
+        },
+        "windows_tool_accuracy": {
+          "numerator": 15,
+          "denominator": 19,
+          "status": "not_met"
+        }
+      }
+    },
+    "release": {
+      "tag": "evidence-ph7-eval-002-round2-erratum-2026-12-09",
+      "url": "https://github.com/HuynhHHuy/zip-fingerprinting/releases/tag/evidence-ph7-eval-002-round2-erratum-2026-12-09",
+      "assets_sha256": {
+        "erratum-heldout2-observed.json": "792567fead31ed8ae78110abb0671eef5179c5beab8793ab3cff8ec662b9185d",
+        "erratum-heldout2-paper.json": "44ec21bca814183a5f61ed2c152689e4ba0ba08fa9fd1eb9d1b983499441140b",
+        "erratum-heldout2-round1-catalog.json": "38ea5ddb50ee5a9bbf084f9e95c7743b5ce8231b357bef0fe53f89e16436b970"
+      },
+      "verified_after_download": null
+    },
+    "decision": "paper+observed round 2 meets both thresholds with full coverage; per round-2 pre-registration section 5, closing #22 is proposed (thresholds met thanks to observed profiles). The decision to close rests with the mentor."
+  },
+  "decision_superseded": "paper+observed round 2: windows_tool_accuracy met (19/19), os_accuracy not_met (33/35, both misses are out-of-catalog ditto); #22 stays open (round-2 pre-registration section 5)"
 }
