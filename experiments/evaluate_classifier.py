@@ -65,7 +65,7 @@ TOOL_LABELS = {"7zip": "7-Zip", "winrar": "WinRAR", "bandizip": "Bandizip"}
 HELDOUT_SET = "heldout"
 # Every tree set of scripts/prepare_heldout.py is a held-out set with the same truth rules
 # (#74 round 2, amendment 2); a test keeps the two equal.
-HELDOUT_SETS = (HELDOUT_SET, "heldout2")
+HELDOUT_SETS = (HELDOUT_SET, "heldout2", "heldout3")
 HELDOUT_OS_LABELS = ("Windows", "macOS", "Ubuntu")
 HELDOUT_TOOL_LABELS = {
     "7zip": "7-Zip",

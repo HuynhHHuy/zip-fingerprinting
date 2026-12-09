@@ -71,10 +71,11 @@ from simulate_modifications import (  # noqa: E402
 
 PREREGISTRATION = "docs/research/eval-002-heldout-preregistration.md"
 SET_NAME = DEFAULT_SET
-# Each tree set is its own held-out set with its own pre-registration (#74 adds round 2).
+# Each tree set is its own held-out set with its own pre-registration (#74 round 2, #78).
 PREREGISTRATIONS = {
     "heldout": PREREGISTRATION,
     "heldout2": "docs/research/eval-002-round2-preregistration.md",
+    "heldout3": "docs/research/eval-002-b2-unicode-variant-preregistration.md",
 }
 CHECKSUMS = "SHA256SUMS.txt"
 VARIANTS = ("folder", "contents")
@@ -991,7 +992,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             dest="tree_set",
             choices=sorted(TREE_SETS),
             default=SET_NAME,
-            help="held-out tree set: heldout (round 1, default) or heldout2 (round 2, #74)",
+            help="held-out tree set: heldout (round 1, default), heldout2 (#74), heldout3 (#78)",
         )
     args = parser.parse_args(argv)
     try:
