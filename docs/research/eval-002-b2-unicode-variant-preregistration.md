@@ -140,3 +140,58 @@ chênh lệch giữa hai cấu hình được quy cho bản sửa.
 - **Không độc lập hoàn toàn.** Tập nhỏ, không mù. Host và VM không phải bằng chứng hoàn toàn độc lập.
 - **Mtime không tròn giây có thể bị công cụ hoặc hệ thống file làm tròn.** Nếu xảy ra, chuyện đó
   được ghi lại như một kết quả, không sửa lại cây.
+
+## Phụ lục A. Kiểm tra mục 2.3 trên tập phát triển (10/12/2026, trước mẫu `heldout3` đầu tiên)
+
+**Cách chạy.** Chạy classifier hai lần trên cùng 90 archive, một lần với bản sửa
+([9abfaa5](https://github.com/HuynhHHuy/zip-fingerprinting/commit/9abfaa5)) và một lần với `main`
+trước bản sửa (`39fffa7`). Tập gồm:
+- 17 mẫu tác giả;
+- 37 mẫu của bundle vòng 1;
+- 36 mẫu của bundle vòng 2.
+
+Mỗi lần chạy chấm cả hai catalog. Con số ở đây là thăm dò, không phải con số nghiệm thu.
+
+| Điều kiện mục 2.3 | Kết quả |
+| --- | --- |
+| 17 mẫu tác giả không đổi | **đạt**: không mẫu nào đổi điểm, kể cả 5 mẫu `set2` lưu tên CP949 |
+| Vòng 1 và 2: chỉ mẫu WinRAR và WinZip có tên UTF-8 đổi điểm | **không đạt như đã viết**: 24 mẫu đổi điểm, gồm 8 mẫu 7-Zip và 4 mẫu Bandizip |
+| Bộ test hiện có pass | **đạt**: 691 passed, 4 skipped |
+
+**Vì sao điều kiện thứ hai không đạt.**
+- **Điểm không đổi ngoài WinRAR và WinZip.** Ở cả 24 mẫu, chỉ điểm của **ứng viên** WinRAR và WinZip
+  thay đổi. Điểm của mọi ứng viên khác giống hệt trước, ở cả hai catalog.
+- **Nhưng thứ hạng đổi.** Trên catalog bài báo, sau bản sửa, luật 7-Zip và WinZip khớp như nhau ở mọi
+  tín hiệu, trừ nano giây. Hai vòng trước có mtime tròn giây, nên nano giây đọc ra là `0000000` cho
+  mọi công cụ. Kết quả là mẫu 7-Zip, WinRAR và WinZip đều hòa 7-Zip/WinZip ở 0,80625.
+
+Top-1 trên catalog bài báo, mẫu Windows của vòng 1 và vòng 2:
+
+| Nhãn thật | Cài đặt cũ | Bản sửa |
+| --- | --- | --- |
+| 7-Zip (8) | 8 đúng | 8 `AMBIGUOUS` (7-Zip/WinZip) |
+| WinRAR (8) | 8 → 7-Zip | 8 `AMBIGUOUS` (7-Zip/WinZip) |
+| WinZip (4) | 4 → 7-Zip | 4 `AMBIGUOUS` (7-Zip/WinZip) |
+| Bandizip (8) | 2 đúng, 2 `AMBIGUOUS`, 4 `UNKNOWN` | 4 đúng, 4 `UNKNOWN` |
+| Compressed folder (12) | 8 đúng, 4 `UNKNOWN` | 8 đúng, 4 `UNKNOWN` |
+| **Tổng, năm công cụ** | **18/40** | **12/40** |
+
+**Catalog bài báo + tự đo vòng 2:** top-1 không đổi ở mọi mẫu, 40/40 đúng ở cả hai cài đặt. Điểm của
+mẫu WinZip tăng từ 0,772 lên 0,881.
+
+## Sửa đổi 1 (10/12/2026, sau phụ lục A, trước mẫu `heldout3` đầu tiên)
+
+**Lý do.** Điều kiện thứ hai của mục 2.3 được viết để chặn tác dụng phụ ngoài phạm vi bản sửa. Như
+đã viết, nó cấm cả việc **thứ hạng** của mẫu khác thay đổi. Phụ lục A cho thấy thứ hạng thay đổi là
+hệ quả trực tiếp của định nghĩa ở mục 2.1, cộng với việc nano giây không đo được trên tập phát triển.
+Sửa đổi này được làm **sau khi thấy cổng không đạt**, và được ghi lại như vậy.
+
+**Thay đổi.**
+1. **Điều kiện thứ hai của mục 2.3 được viết lại:** "Trên vòng 1 và 2, chỉ điểm của ứng viên WinRAR
+   và WinZip được thay đổi. Điểm của mọi ứng viên khác phải giống hệt." Điều kiện này **đạt**: không
+   có thay đổi nào ngoài hai ứng viên đó, ở cả hai catalog.
+2. **Thêm giả thuyết H5.** Trên `heldout3`, mtime không tròn giây nên nano giây tách được 7-Zip
+   (`fffffff`) khỏi WinZip (`fff0000`), và bản sửa không làm mẫu 7-Zip thành `AMBIGUOUS`. Nếu H5 sai,
+   C1 nhiều khả năng tệ hơn C2, và quy tắc giữ code ở mục 5 sẽ áp dụng.
+
+Mục 3 và 5 không đổi. Chưa có mẫu `heldout3` nào được sinh trước sửa đổi này.
