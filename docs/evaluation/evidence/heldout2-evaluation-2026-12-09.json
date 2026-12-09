@@ -49,7 +49,8 @@
       "run1-invalid-heldout2-paper.json": "80421b54dc0761bea376ad61846940b3043d03f7cfb829ef8530a590165dd5a9",
       "run1-invalid-heldout2-round1-catalog.json": "58f85e72032fc040228f6097cab344bf8a3e4c46e31296b8652b536af6ad4d34"
     },
-    "verified_after_download": null
+    "verified_after_download": true,
+    "verification": "gh release download; sha256sum -c ASSETS-SHA256SUMS.txt; inner SHA256SUMS.txt; generate_heldout.py verify"
   },
   "runs": [
     "run-020u1ah4",
