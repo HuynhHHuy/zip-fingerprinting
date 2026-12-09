@@ -228,14 +228,62 @@ def test_thresholds_not_met_are_reported(scenario):
     _, results, catalogue_path, data_dir = scenario
     report = ev.build_report(results, catalogue_path, data_dir, ["test"])
     thresholds = report["thresholds"]
-    # Unique set: OS 4/6 (dup removed), Windows tool 1/5.
-    assert thresholds["os_accuracy"]["observed"]["numerator"] == 4
-    assert thresholds["os_accuracy"]["observed"]["denominator"] == 6
+    # Unique in-catalog set: OS 3/5 (dup removed, PowerShell out of catalog), Windows tool 1/5.
+    assert thresholds["os_accuracy"]["observed"]["numerator"] == 3
+    assert thresholds["os_accuracy"]["observed"]["denominator"] == 5
     assert thresholds["os_accuracy"]["status"] == "not_met"
     assert thresholds["windows_tool_accuracy"]["status"] == "not_met"
     assert report["metrics"]["raw"]["out_of_catalog"]["samples"] == 1
     assert len(report["samples"]) == 10
     json.dumps(report)  # serialisable
+
+
+def test_os_threshold_is_scored_on_in_catalog_samples(scenario):
+    # Pre-registration §5.3 (round 1) and §5 (round 2): "OS 100 % trên mọi mẫu trong catalog".
+    _, results, catalogue_path, data_dir = scenario
+    report = ev.build_report(results, catalogue_path, data_dir, ["test"])
+    os_threshold = report["thresholds"]["os_accuracy"]
+    # Unique in-catalog: correct, wrong, tie (OS correct); unknown, error (not) -> 3/5.
+    assert os_threshold["observed"] == {"numerator": 3, "denominator": 5, "value": 0.6}
+    assert os_threshold["scope"] == "in_catalog"
+    # The former all-mapped figure stays in the metrics, for reference only.
+    os_m = report["metrics"]["unique_sha256"]["os"]
+    assert (os_m["os_accuracy"]["numerator"], os_m["os_accuracy"]["denominator"]) == (4, 6)
+    assert os_m["os_accuracy_in_catalog"] == os_threshold["observed"]
+
+
+def test_os_threshold_counts_observed_labels_and_leaves_out_of_catalog_tools_out(tmp_path):
+    d = tmp_path
+    runs = [
+        heldout_run(
+            "run-w",
+            [
+                heldout_sample(d, "run-w", "7zip", "7-Zip", b"S"),
+                heldout_sample(d, "run-w", "powershell", "PowerShell Compress-Archive", b"P"),
+            ],
+            "Windows",
+            "Windows",
+        ),
+        heldout_run(
+            "run-m", [heldout_sample(d, "run-m", "ditto", "ditto", b"D")], "macOS", "macOS"
+        ),
+    ]
+    catalogue = ev.load_catalogue(write_catalogue(d, runs))
+    predictor = stub(
+        {
+            b"S": [cand("Windows", "7-Zip")],
+            b"P": [cand("Windows", "PowerShell Compress-Archive")],
+            b"D": [],
+        }
+    )
+    observed = ev.observed_only_labels()
+    results = ev.evaluate_samples(catalogue, d, predictor, observed_labels=observed)
+    with_observed = ev.os_metrics(results, observed)
+    assert with_observed["os_accuracy_in_catalog"]["denominator"] == 2  # 7-Zip + PowerShell
+    assert with_observed["os_accuracy_in_catalog"]["numerator"] == 2
+    assert with_observed["os_accuracy"]["denominator"] == 3  # ditto stays in the reference
+    paper_only = ev.os_metrics(results)
+    assert paper_only["os_accuracy_in_catalog"]["denominator"] == 1  # PowerShell out of paper
 
 
 def test_perfect_but_incomplete_coverage_is_not_met(tmp_path):
