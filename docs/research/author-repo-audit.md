@@ -268,7 +268,8 @@ lưu trữ, không cấp quyền phân phối lại. Do đó:
 Đề xuất chuyển sang #22 hoặc issue riêng:
 - Chạy mã tác giả trong môi trường cô lập để so `presume_program()` với classifier của
   dự án; hiện mới đọc tĩnh (xác nhận nhận định UID ở mục 3.4).
-- Đối chiếu đầy đủ bảng luật `file_list.py` với `src/zip_fingerprint/rules.py`.
+- ~~Đối chiếu đầy đủ bảng luật `file_list.py` với `src/zip_fingerprint/rules.py`.~~ Đã làm
+  ngày 09/12/2026: [author-rules-comparison.md](author-rules-comparison.md).
 - Kiểm kê các bộ mẫu bị xoá ngày 15/04/2021 trong lịch sử.
 - Dùng 17 mẫu trong đánh giá #22, lưu ý mẫu macOS không kiểm được NFD (mục 3.4).
 
