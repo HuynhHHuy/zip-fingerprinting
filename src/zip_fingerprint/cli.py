@@ -536,6 +536,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ooxml_parser.add_argument("--output", "-o", type=str, help="Path to write output")
 
+    # Subcommand: serve
+    serve_parser = subparsers.add_parser(
+        "serve", help="Start the local web demo on 127.0.0.1 (standard library only)"
+    )
+    serve_parser.add_argument(
+        "--port", type=int, default=8765, help="Port on 127.0.0.1 (default: 8765)"
+    )
+
     return parser
 
 
@@ -607,6 +615,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return handle_compare(args)
     elif args.subcommand == "ooxml":
         return handle_ooxml(args)
+    elif args.subcommand == "serve":
+        from zip_fingerprint.web.server import serve
+
+        return serve(args.port)
     else:
         sys.stderr.write(f"Error: Unknown subcommand '{args.subcommand}'.\n")
         return 1
