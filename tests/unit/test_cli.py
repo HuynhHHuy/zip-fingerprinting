@@ -1041,3 +1041,13 @@ def test_cli_identify_observed_profiles_flag(
 
     assert main(["identify", str(zip_file), "--observed-profiles", "--format", "text"]) == 0
     assert "Catalogs Used: paper, observed" in capsys.readouterr().out
+
+
+def test_cli_serve_subcommand_defaults_to_loopback_port():
+    """``serve`` starts the local web demo; it binds 127.0.0.1 only."""
+    from zip_fingerprint.cli import build_parser
+
+    args = build_parser().parse_args(["serve"])
+    assert args.subcommand == "serve"
+    assert args.port == 8765
+    assert build_parser().parse_args(["serve", "--port", "9000"]).port == 9000

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zip-fingerprint · Demo nhận diện và truy vết tệp ZIP</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11c0 3.5-1 6.5-2.6 9"/><path d="M8.3 8.3A5 5 0 0 1 17 12c0 1.6-.2 3.2-.6 4.7"/><path d="M5.6 6.2A8.5 8.5 0 0 1 20.5 12c0 1.2-.1 2.4-.3 3.5"/><path d="M3.5 15.5c.4-1.1.5-2.3.5-3.5 0-1.4.4-2.8 1-4"/><path d="M7 12c0 2.4-.5 4.7-1.5 6.7"/><path d="M14.5 13c-.1 2.7-.8 5.2-2 7.4"/><path d="M9.5 12a2.5 2.5 0 0 1 5 0"/></svg>
+    <div>
+      <div class="name">zip-fingerprint</div>
+      <div class="sub">Nhận diện môi trường tạo và truy vết nguồn gốc tệp ZIP · Nhóm 10</div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="analyze" aria-selected="true">1 · Phân tích ZIP</button>
+    <button role="tab" class="tab" data-tab="compare" aria-selected="false">2 · So sánh / Case 2</button>
+    <button role="tab" class="tab" data-tab="bmac" aria-selected="false">3 · Dấu vết giải nén BMAC</button>
+    <button role="tab" class="tab" data-tab="ooxml" aria-selected="false">4 · Tài liệu OOXML</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============================================================ analyze -->
+  <section class="panel active" id="tab-analyze" role="tabpanel">
+    <div class="toolbar">
+      <label class="drop" id="drop-analyze">
+        <input type="file" accept=".zip,.docx,.xlsx,.pptx" hidden>
+        <span class="drop-title">Kéo thả tệp ZIP vào đây</span>
+        <span class="drop-hint">hoặc bấm để chọn tệp · chỉ đọc header, không giải nén</span>
+      </label>
+      <div class="samples">
+        <label for="sample-analyze">Mẫu demo</label>
+        <select id="sample-analyze"><option value="">Chọn mẫu…</option></select>
+      </div>
+    </div>
+    <div id="out-analyze" class="out"></div>
+  </section>
+
+  <!-- ============================================================ compare -->
+  <section class="panel" id="tab-compare" role="tabpanel" hidden>
+    <div class="toolbar">
+      <label class="drop small" id="drop-before">
+        <input type="file" accept=".zip,.docx,.xlsx,.pptx" hidden>
+        <span class="drop-title">Bản TRƯỚC</span>
+        <span class="drop-hint" data-file>chưa chọn tệp</span>
+      </label>
+      <div class="arrow" aria-hidden="true">→</div>
+      <label class="drop small" id="drop-after">
+        <input type="file" accept=".zip,.docx,.xlsx,.pptx" hidden>
+        <span class="drop-title">Bản SAU</span>
+        <span class="drop-hint" data-file>chưa chọn tệp</span>
+      </label>
+      <div class="samples">
+        <button class="btn" id="load-case2">Nạp mẫu Case 2: 7-Zip → Bandizip xóa tệp</button>
+        <button class="btn primary" id="run-compare" disabled>So sánh</button>
+      </div>
+    </div>
+    <div id="out-compare" class="out"></div>
+  </section>
+
+  <!-- ============================================================ bmac -->
+  <section class="panel" id="tab-bmac" role="tabpanel" hidden>
+    <div class="card">
+      <h2>Mẫu BMAC quan sát được trên tệp đã giải nén</h2>
+      <p class="muted">Mỗi dấu thời gian B (Birth), M (Modified), A (Accessed), C (Changed) lấy từ đâu:
+        <b>E</b> từ ZIP, <b>R</b> thời điểm giải nén, <b>H</b> từ header DOS. Tra Bảng 8 của bài báo.</p>
+      <div class="bmac-grid" id="bmac-grid"></div>
+      <div class="row">
+        <label>Loại entry
+          <select id="bmac-entry">
+            <option value="file">Tệp</option>
+            <option value="folder_with_files">Thư mục có tệp</option>
+            <option value="empty_folder">Thư mục rỗng</option>
+            <option value="folder_no_header">Thư mục không có header</option>
+          </select>
+        </label>
+        <label>Extra field thời gian
+          <select id="bmac-extra">
+            <option value="0x000A">0x000A NTFS</option>
+            <option value="0x5455">0x5455 Extended Timestamp</option>
+            <option value="0x5855">0x5855 Info-ZIP Unix</option>
+            <option value="None">Không có</option>
+          </select>
+        </label>
+        <button class="btn primary" id="run-bmac">Tra Bảng 8</button>
+      </div>
+    </div>
+    <div id="out-bmac" class="out"></div>
+  </section>
+
+  <!-- ============================================================ ooxml -->
+  <section class="panel" id="tab-ooxml" role="tabpanel" hidden>
+    <div class="toolbar">
+      <label class="drop" id="drop-ooxml">
+        <input type="file" accept=".docx,.xlsx,.pptx" hidden>
+        <span class="drop-title">Kéo thả tệp DOCX / XLSX</span>
+        <span class="drop-hint">nhận diện phần mềm tạo tài liệu và dấu hiệu bị sửa</span>
+      </label>
+    </div>
+    <div id="out-ooxml" class="out"></div>
+  </section>
+</main>
+
+<footer class="foot">Tái hiện Um, Han &amp; Lee (2021), FSI: Digital Investigation 39, 301271 · Chạy cục bộ trên 127.0.0.1, tệp không rời khỏi máy.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
