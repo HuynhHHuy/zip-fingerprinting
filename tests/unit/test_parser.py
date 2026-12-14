@@ -229,3 +229,20 @@ def test_parser_nonexistent_file() -> None:
     """Test parser raises FileNotFoundError when file doesn't exist."""
     with pytest.raises(FileNotFoundError):
         ZipBinaryParser("non_existent_file.zip").parse()
+
+
+def test_parser_ignores_eocd_signature_hidden_in_archive_comment() -> None:
+    """A fake EOCD inside the comment must not hide the real entries (7-Zip lists them)."""
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "hi")
+        zf.writestr("b.txt", "yo")
+        zf.comment = b"PK\x05\x06" + bytes(18)
+    data = buffer.getvalue()
+
+    archive = ZipBinaryParser(data).parse()
+
+    assert [c.file_name for c in archive.central_directory_headers] == ["a.txt", "b.txt"]
+    assert archive.eocd.offset + 22 + archive.eocd.comment_length == len(data)

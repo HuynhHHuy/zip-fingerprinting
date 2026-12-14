@@ -111,6 +111,22 @@ class ZipBinaryParser:
         eocd_pos = data.rfind(b"PK\x05\x06")
         if eocd_pos == -1:
             raise CorruptZipError("End of Central Directory signature (0x06054B50) not found.")
+        # A signature planted in the archive comment would otherwise hide every entry that
+        # 7-Zip still lists. Prefer, from the end: a record whose comment ends at EOF and whose
+        # central directory ends right before it; then one whose comment ends at EOF; then
+        # the last signature (prepended data such as SFX stubs shifts the offsets).
+        base = self.file_size - scan_size
+        fits_eof = fits_both = None
+        candidate = eocd_pos
+        while candidate != -1 and fits_both is None:
+            if candidate + 22 <= len(data):
+                cd_size, cd_start, length = struct.unpack_from("<IIH", data, candidate + 12)
+                if candidate + 22 + length == len(data):
+                    fits_eof = candidate if fits_eof is None else fits_eof
+                    if cd_start + cd_size == base + candidate:
+                        fits_both = candidate
+            candidate = data.rfind(b"PK\x05\x06", 0, candidate)
+        eocd_pos = next(p for p in (fits_both, fits_eof, eocd_pos) if p is not None)
 
         absolute_offset = self.file_size - scan_size + eocd_pos
         self.stream.seek(absolute_offset)

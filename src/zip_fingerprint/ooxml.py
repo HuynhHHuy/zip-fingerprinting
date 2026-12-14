@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 
 from zip_fingerprint.extractor import dos_to_datetime
 from zip_fingerprint.models import ZipArchiveRecord
@@ -168,8 +169,18 @@ def _read_app_xml_safely(archive_path: Path) -> OOXMLSemanticMetadata:
                 )
             raw_sha256 = hashlib.sha256(raw).hexdigest()
             root = ET.fromstring(raw)
-    except (OSError, zipfile.BadZipFile, ET.ParseError) as exc:
-        return OOXMLSemanticMetadata(parse_error=str(exc))
+    # zipfile also raises zlib.error (bad deflate), RuntimeError (encrypted member),
+    # NotImplementedError (unsupported method/version) and EOFError (truncated data).
+    except (
+        OSError,
+        zipfile.BadZipFile,
+        ET.ParseError,
+        zlib.error,
+        RuntimeError,
+        NotImplementedError,
+        EOFError,
+    ) as exc:
+        return OOXMLSemanticMetadata(parse_error=str(exc) or type(exc).__name__)
 
     application: Optional[str] = None
     app_version: Optional[str] = None

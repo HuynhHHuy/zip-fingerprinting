@@ -169,6 +169,34 @@ def test_extract_semantic_metadata_and_safe_xml_guards(tmp_path: Path) -> None:
     assert "exceeds" in vec_huge.semantic_metadata.parse_error
 
 
+def _damage_app_xml(path: Path, how: str) -> None:
+    """Corrupt docProps/app.xml in place: invalid deflate data, or the encryption flag."""
+    data = bytearray(path.read_bytes())
+    with zipfile.ZipFile(path) as zf:
+        info = zf.getinfo("docProps/app.xml")
+    lfh = info.header_offset
+    if how == "bad_deflate":
+        name_len, extra_len = struct.unpack_from("<HH", data, lfh + 26)
+        start = lfh + 30 + name_len + extra_len
+        data[start : start + info.compress_size] = b"\xff" * info.compress_size
+    else:  # set general-purpose bit 0 (encrypted) in the LFH and the CDH
+        data[lfh + 6] |= 1
+        cdh = data.find(b"PK\x01\x02" + bytes(data[lfh + 4 : lfh + 6]), lfh)
+        while data[cdh + 46 : cdh + 46 + 16] != b"docProps/app.xml":
+            cdh = data.find(b"PK\x01\x02", cdh + 4)
+        data[cdh + 8] |= 1
+    path.write_bytes(bytes(data))
+
+
+@pytest.mark.parametrize("how", ["bad_deflate", "encrypted"])
+def test_damaged_app_xml_is_reported_not_raised(tmp_path: Path, how: str) -> None:
+    doc = _write_opc_package(tmp_path / f"{how}.docx")
+    _damage_app_xml(doc, how)
+    vec = OOXMLFeatureExtractor(doc).extract()
+    assert vec.semantic_metadata.application is None
+    assert vec.semantic_metadata.parse_error
+
+
 def test_extract_is_deterministic_and_accepts_zip_archive_record(tmp_path: Path) -> None:
     archive = _write_opc_package(tmp_path / "det.docx")
     vec_a = OOXMLFeatureExtractor(archive).extract()
