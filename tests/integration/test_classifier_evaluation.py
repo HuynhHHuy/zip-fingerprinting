@@ -848,3 +848,25 @@ def test_heldout_sets_follow_the_generator_tree_sets():
     trees = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(trees)
     assert set(ev.HELDOUT_SETS) == set(trees.TREE_SETS)
+
+
+def test_confusion_matrix_adds_column_for_observed_only_prediction():
+    """A paper-catalog truth predicted as an observed-only label must not raise KeyError (#78)."""
+    observed_only = "Windows/PowerShell Compress-Archive"
+    truth = ev.Truth("Windows", "Compressed folder", True, None, "sendto")
+    row = ev.SampleResult(
+        "run", "s1", "sendto", None, None, None, None, None, "aa",
+        included=True, truth=truth, predicted=observed_only, outcome="wrong",
+    )
+    labels = ev.catalog_labels()
+    assert observed_only not in labels
+
+    block = ev.metric_block([row], labels, [observed_only])
+
+    matrix = block["classification"]["confusion_matrix"]
+    assert matrix["matrix"]["Windows/Compressed folder"][observed_only] == 1
+    assert matrix["columns"][-3:] == [ev.UNKNOWN, ev.AMBIGUOUS, ev.ERROR]
+    assert block["classification"]["tool_accuracy"] == ev._ratio(0, 1)
+    # Without such a prediction the columns are exactly as before.
+    expected = labels + [ev.UNKNOWN, ev.AMBIGUOUS, ev.ERROR]
+    assert ev.confusion_matrix([], labels)["columns"] == expected

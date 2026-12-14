@@ -195,3 +195,16 @@ Sửa đổi này được làm **sau khi thấy cổng không đạt**, và đ�
    C1 nhiều khả năng tệ hơn C2, và quy tắc giữ code ở mục 5 sẽ áp dụng.
 
 Mục 3 và 5 không đổi. Chưa có mẫu `heldout3` nào được sinh trước sửa đổi này.
+
+## Sửa đổi 2 (14/12/2026, trước lần chạy đánh giá `heldout3`)
+
+**Lý do.** Khi rà lại code, nhóm thấy `confusion_matrix` trong `experiments/evaluate_classifier.py` chỉ có
+cột cho nhãn của catalog bài báo. Nếu một mẫu có nhãn thật thuộc catalog bài báo bị catalog "bài báo +
+tự đo" đoán thành nhãn chỉ có ở profile tự đo (hiện chỉ có `Windows/PowerShell Compress-Archive`),
+script dừng với `KeyError` và không sinh báo cáo. Lỗi được tái hiện bằng một kết quả giả lập, không
+dùng mẫu thật nào. Vòng 1 và 2 không gặp trường hợp này nên chạy xong bình thường.
+
+**Thay đổi.** Bảng nhầm lẫn thêm một cột cho mỗi nhãn được đoán ra nhưng nằm ngoài catalog bài báo.
+Hàng, mẫu số, cách chấm đúng/sai và mọi chỉ số ở mục 5 **không đổi**: một dự đoán như vậy vẫn tính là
+sai. Khi không có dự đoán như vậy, bảng giống hệt trước. Đây là sửa lỗi báo cáo, không phải thay đổi
+phương pháp. Chưa có lần đánh giá `heldout3` nào được chạy trước sửa đổi này.

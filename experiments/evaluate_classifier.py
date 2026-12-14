@@ -672,13 +672,14 @@ def dedupe_by_sha(
 
 
 def confusion_matrix(results: Sequence[SampleResult], labels: Sequence[str]) -> Dict[str, Any]:
-    columns = list(labels) + [UNKNOWN, AMBIGUOUS, ERROR]
+    scoped = [r for r in results if r.included and r.truth and r.truth.in_catalog]
+    # An observed-only label can be predicted for a paper-catalog truth: give it a column.
+    extra = sorted({r.predicted for r in scoped if r.predicted} - set(labels))
+    columns = list(labels) + extra + [UNKNOWN, AMBIGUOUS, ERROR]
     matrix = {row: {col: 0 for col in columns} for row in labels}
-    for row in results:
-        if not (row.included and row.truth and row.truth.in_catalog):
-            continue
+    for row in scoped:
         column = row.predicted if row.predicted is not None else (row.outcome or ERROR)
-        matrix[row.truth.label][column] += 1  # type: ignore[index]
+        matrix[row.truth.label][column] += 1  # type: ignore[index, union-attr]
     return {"rows": "truth", "columns": columns, "matrix": matrix}
 
 
