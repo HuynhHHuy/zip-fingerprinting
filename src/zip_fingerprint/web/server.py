@@ -121,6 +121,8 @@ class DemoHandler(BaseHTTPRequestHandler):
             raise RequestError(HTTPStatus.BAD_REQUEST, "Content-Length không hợp lệ.")
         # base64 grows data by 4/3; allow two files plus JSON overhead.
         limit = self.server.max_bytes * 3 + 4096
+        if length < 0:
+            raise RequestError(HTTPStatus.BAD_REQUEST, "Content-Length không hợp lệ.")
         if length > limit:
             raise RequestError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Yêu cầu quá lớn.")
         raw = self.rfile.read(length)
@@ -180,6 +182,9 @@ class DemoHandler(BaseHTTPRequestHandler):
             self._error(exc.status, exc.message)
         except analysis.AnalysisError as exc:
             self._error(400, str(exc))
+        except Exception as exc:  # last resort: the page must get JSON, not a dropped socket
+            self.log_error("analysis failed: %r", exc)
+            self._error(500, f"Lỗi khi phân tích tệp ({type(exc).__name__}).")
 
     def _static(self, rel: str) -> None:
         if not re.fullmatch(r"[A-Za-z0-9_-]+\.[a-z]+", rel):

@@ -152,6 +152,34 @@ def test_sample_download_and_unknown_id(running):
     assert request(running, "/api/samples/..%2Fsecret")[0] == 404
 
 
+def test_unexpected_analysis_error_returns_json_500(running):
+    """compare_archives raises ValueError on duplicate names; the client must still get JSON."""
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # zipfile warns about the duplicate name
+        dup = make_zip({"a.txt": b"1"})
+        buf = io.BytesIO(dup)
+        with zipfile.ZipFile(buf, "a") as zf:
+            zf.writestr("a.txt", b"2")
+    body = {"before": {"name": "b.zip", "data_b64": b64(dup)},
+            "after": {"name": "a.zip", "data_b64": b64(buf.getvalue())}}
+    status, headers, raw = request(running, "/api/compare", body)
+    assert status == 500
+    assert headers["Content-Type"].startswith("application/json")
+    assert json.loads(raw)["error"]
+
+
+def test_negative_content_length_is_refused_without_hanging(running):
+    import socket
+
+    host, port = running.server_address[:2]
+    with socket.create_connection((host, port), timeout=5) as sock:
+        sock.sendall(b"POST /api/analyze HTTP/1.1\r\nHost: x\r\nContent-Length: -1\r\n\r\n")
+        reply = sock.recv(4096)
+    assert reply.split(b" ")[1] == b"400"
+
+
 def test_unknown_api_route_is_404(running):
     assert request(running, "/api/nope")[0] == 404
 
