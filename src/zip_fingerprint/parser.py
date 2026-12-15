@@ -11,7 +11,6 @@ from zip_fingerprint.constants import (
     SIG_CENTRAL_DIRECTORY_HEADER,
     SIG_END_OF_CENTRAL_DIRECTORY,
     SIG_DATA_DESCRIPTOR,
-    SIG_ZIP64_EOCD_RECORD,
     SIG_ZIP64_EOCD_LOCATOR,
 )
 from zip_fingerprint.models import (
@@ -147,6 +146,16 @@ class ZipBinaryParser:
 
         if sig != SIG_END_OF_CENTRAL_DIRECTORY:
             raise CorruptZipError(f"Invalid EOCD signature: 0x{sig:08X}")
+
+        # shortcut: ZIP64 records are not read; refuse rather than silently stop at 65,535
+        # entries or seek to a 0xFFFFFFFF offset. Read the ZIP64 EOCD if large archives matter.
+        saturated = total_entries == 0xFFFF or 0xFFFFFFFF in (cd_size, cd_start_offset)
+        if saturated and absolute_offset >= 20:
+            self.stream.seek(absolute_offset - 20)
+            locator = self.stream.read(4)
+            if locator == struct.pack("<I", SIG_ZIP64_EOCD_LOCATOR):
+                raise CorruptZipError("ZIP64 archive: ZIP64 records are not supported.")
+            self.stream.seek(absolute_offset + 22)
 
         comment = b""
         if comment_length > 0:

@@ -246,3 +246,40 @@ def test_parser_ignores_eocd_signature_hidden_in_archive_comment() -> None:
 
     assert [c.file_name for c in archive.central_directory_headers] == ["a.txt", "b.txt"]
     assert archive.eocd.offset + 22 + archive.eocd.comment_length == len(data)
+
+
+def test_parser_refuses_zip64_archive_instead_of_dropping_entries() -> None:
+    """65,536 entries need ZIP64; reading only the 16-bit count silently lost the last entry."""
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        for i in range(65536):
+            zf.writestr(f"f{i}", b"")
+
+    with pytest.raises(CorruptZipError, match="ZIP64"):
+        ZipBinaryParser(buffer.getvalue()).parse()
+
+
+def test_parser_reads_65535_entries_without_zip64_records() -> None:
+    """A saturated count is legal without ZIP64 records; only real ZIP64 archives are refused."""
+    entries = 65535
+    local = b"".join(
+        struct.pack("<IHHHHHIIIHH", SIG_LOCAL_FILE_HEADER, 20, 0, 0, 0, 0, 0, 0, 0, 1, 0) + b"x"
+        for _ in range(entries)
+    )
+    central = b"".join(
+        struct.pack(
+            "<IHHHHHHIIIHHHHHII", SIG_CENTRAL_DIRECTORY_HEADER,
+            20, 20, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, i * 31,
+        ) + b"x"
+        for i in range(entries)
+    )
+    eocd = struct.pack(
+        "<IHHHHIIH", SIG_END_OF_CENTRAL_DIRECTORY, 0, 0, entries, entries,
+        len(central), len(local), 0,
+    )
+
+    archive = ZipBinaryParser(local + central + eocd).parse()
+
+    assert len(archive.central_directory_headers) == entries
