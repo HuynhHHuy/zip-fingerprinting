@@ -327,9 +327,9 @@ def test_heldout2_ascii_only_and_reruns(tmp_path):
 
 def test_unknown_tree_set_is_refused(tmp_path):
     with pytest.raises(ValueError):
-        heldout.heldout_payloads(tree_set="heldout3")
+        heldout.heldout_payloads(tree_set="heldout4")
     with pytest.raises(ValueError):
-        heldout.create_heldout_tree(tmp_path, tree_set="heldout3")
+        heldout.create_heldout_tree(tmp_path, tree_set="heldout4")
     assert not list(tmp_path.iterdir())
 
 
@@ -343,3 +343,79 @@ def test_cli_set_flag(tmp_path):
     manifest = json.loads((tmp_path / "out/manifest.json").read_text(encoding="utf-8"))
     assert manifest["set"] == "heldout2"
     assert (tmp_path / "out/heldout2/notes-2027.txt").is_file()
+
+
+# ------------------------------------------------------------- #78: tree set "heldout3"
+TAB = chr(9)
+PNG_MAGIC = bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10])
+FIXED_NS_3 = 1796904000123456700  # 2026-12-10 12:00:00.1234567 UTC, pre-registration 3.1
+GHI_CHU = unicodedata.normalize("NFC", "ghi-chú-kiểm-tra.txt")
+MEMO_KR = unicodedata.normalize("NFC", "검증-메모.txt")
+TREE3_PATHS = {
+    "heldout3",
+    "heldout3/memo-2028.txt",
+    "heldout3/assets",
+    "heldout3/assets/ledger.tsv",
+    "heldout3/assets/plot.png",
+    "heldout3/assets/void",
+    "heldout3/archive",
+    "heldout3/archive/pack.zip",
+    f"heldout3/{GHI_CHU}",
+    f"heldout3/{MEMO_KR}",
+}
+
+
+def test_heldout3_mtime_is_not_a_whole_second():
+    assert FIXED_NS_3 % 100 == 0  # NTFS keeps 100 ns ticks
+    assert (FIXED_NS_3 // 100) % 10_000 != 0  # full-precision tools give "fffffff"
+    assert heldout.tree_set_of("heldout3").fixed_ns == FIXED_NS_3
+
+
+def test_heldout3_tree_matches_section_3_1(tmp_path):
+    manifest = heldout.create_heldout_tree(tmp_path, tree_set="heldout3")
+    for path in [tmp_path, *(tmp_path / name for name in TREE3_PATHS | {"manifest.json"})]:
+        info = path.stat()
+        assert (info.st_mtime_ns, info.st_atime_ns) == (FIXED_NS_3, FIXED_NS_3), path
+    found = {p.relative_to(tmp_path).as_posix() for p in (tmp_path / "heldout3").rglob("*")}
+    assert found | {"heldout3"} == TREE3_PATHS
+    assert not list((tmp_path / "heldout3/assets/void").iterdir())
+    assert manifest["set"] == "heldout3" and manifest["tree"] == "full"
+    assert manifest["timestamp_utc"] == "2026-12-10T12:00:00.1234567Z"
+    assert "eval-002-b2-unicode-variant-preregistration" in manifest["description"]
+
+
+def test_heldout3_shares_no_name_or_payload_with_earlier_rounds():
+    three = heldout.heldout_payloads(tree_set="heldout3")
+    names = lambda payloads: {Path(n).name for n in payloads}  # noqa: E731
+    digests = lambda payloads: {hashlib.sha256(d).digest() for d in payloads.values()}  # noqa
+    for earlier in ("heldout", "heldout2"):
+        other = heldout.heldout_payloads(tree_set=earlier)
+        assert not names(three) & names(other)
+        assert not digests(three) & digests(other)
+
+
+def test_heldout3_payload_shapes(tmp_path):
+    heldout.create_heldout_tree(tmp_path, tree_set="heldout3")
+    root = tmp_path / "heldout3"
+    memo = (root / "memo-2028.txt").read_bytes()
+    assert memo.isascii() and 4500 <= len(memo) <= 5500
+    ledger = (root / "assets/ledger.tsv").read_bytes().decode("ascii").splitlines()
+    assert ledger[0].count(TAB) >= 2 and all(
+        v.count(TAB) == ledger[0].count(TAB) for v in ledger
+    )
+    plot = (root / "assets/plot.png").read_bytes()
+    assert plot[:8] == PNG_MAGIC and 19000 <= len(plot) <= 22000
+    with zipfile.ZipFile(root / "archive/pack.zip") as nested:
+        assert nested.testzip() is None
+        (info,) = nested.infolist()
+        assert info.compress_type == zipfile.ZIP_DEFLATED
+        assert info.date_time == (2026, 12, 10, 12, 0, 0)
+    for name in (GHI_CHU, MEMO_KR):
+        assert name in os.listdir(root)
+        assert (root / name).read_text(encoding="utf-8").strip()
+
+
+def test_heldout3_ascii_only_drops_the_two_non_ascii_files():
+    full = heldout.heldout_payloads(tree_set="heldout3")
+    ascii_only = heldout.heldout_payloads(ascii_only=True, tree_set="heldout3")
+    assert set(full) - set(ascii_only) == {f"heldout3/{GHI_CHU}", f"heldout3/{MEMO_KR}"}
