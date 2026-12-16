@@ -262,10 +262,11 @@ class StructuralFeatureExtractor:
                     if decoded and decoded.nano_pattern:
                         patterns_found.add(decoded.nano_pattern)
 
-        if NANO_PATTERN_WINZIP in patterns_found:
-            return NANO_PATTERN_WINZIP
+        # One full-precision mtime rules out ms truncation; an aligned mtime alone can be chance.
         if NANO_PATTERN_FULL in patterns_found:
             return NANO_PATTERN_FULL
+        if NANO_PATTERN_WINZIP in patterns_found:
+            return NANO_PATTERN_WINZIP
         if NANO_PATTERN_ZERO in patterns_found:
             return NANO_PATTERN_ZERO
         return "N/A"

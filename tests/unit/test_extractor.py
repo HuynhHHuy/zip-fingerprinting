@@ -186,6 +186,36 @@ def test_extract_winzip_features() -> None:
     assert sub["double_zipping"] == "RECOMPRESSED"
 
 
+def _ntfs_cdh(name: str, filetime: int, offset: int) -> CentralDirectoryHeaderRecord:
+    raw = struct.pack("<IHHQQQ", 0, 0x0001, 24, filetime, filetime, filetime)
+    block = ExtraFieldBlock(header_id=EXTRA_HEADER_NTFS, data_size=len(raw), raw_data=raw)
+    return CentralDirectoryHeaderRecord(
+        offset=offset, version_made_by=0x003F, extract_version=20, gp_bit_flag=0,
+        compression_method=8, last_mod_time=0, last_mod_date=0, crc32=0,
+        compressed_size=1, uncompressed_size=1, file_name_length=len(name),
+        extra_field_length=len(raw) + 4, file_comment_length=0, disk_number_start=0,
+        internal_file_attributes=0, external_file_attributes=0x20, local_header_offset=0,
+        file_name=name, extra_fields=[block],
+    )
+
+
+@pytest.mark.parametrize("order", ["aligned_first", "aligned_last"])
+def test_one_millisecond_aligned_mtime_does_not_make_archive_winzip(order: str) -> None:
+    """A full-precision tool (7-Zip) can store a file whose mtime happens to be ms-aligned."""
+    full = _ntfs_cdh("a.txt", 132539328001234567, 100)
+    aligned = _ntfs_cdh("b.txt", 132539328001230000, 200)
+    cdhs = [aligned, full] if order == "aligned_first" else [full, aligned]
+    archive = ZipArchiveRecord(
+        file_path="mixed.zip", file_size=1000,
+        eocd=EndOfCentralDirectoryRecord(0, 0, 0, 2, 2, 200, 100, 0),
+        central_directory_headers=cdhs, local_file_headers=[],
+    )
+
+    sub = StructuralFeatureExtractor(archive).extract()["subsidiary"]
+
+    assert sub["nanosecond_pattern"] == NANO_PATTERN_FULL
+
+
 def test_extract_windows_builtin_missing_root_folder() -> None:
     """Simulate Windows Built-in zip: files inside set1/ but no explicit set1/ entry."""
     cdh_file = CentralDirectoryHeaderRecord(
