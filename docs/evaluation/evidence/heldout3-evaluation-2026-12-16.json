@@ -1,0 +1,1048 @@
+{
+ "schema_version": 1,
+ "date": "2026-12-16",
+ "issues": [
+  78
+ ],
+ "preregistration": "docs/research/eval-002-b2-unicode-variant-preregistration.md",
+ "amendments": {
+  "1": "55ebf91 (condition 2 of section 2.3 rewritten, H5 added; before the first heldout3 sample)",
+  "2": "e295484 (confusion-matrix column for observed-only predictions; reporting only, before evaluation)"
+ },
+ "fix_commit": "9abfaa5",
+ "generation_commit": "816ce9a",
+ "evaluation_commit": "e295484",
+ "old_implementation_commit": "39fffa7",
+ "evaluator": "experiments/evaluate_classifier.py --predictor cli [--observed-profiles]; C2/C4 from a 39fffa7 worktree with the e295484 evaluator file",
+ "runs_per_configuration": 1,
+ "source_bundle": {
+  "metadata.json": "ec3c0f6f0a5f860def31c031750f930e773803948d7150a90177bddf43478de1",
+  "SHA256SUMS.txt": "3f39dfb8a999ab307f60ec283608ac6153f8460da87149cd460c3a0111794514",
+  "published": "https://github.com/HuynhHHuy/zip-fingerprinting/issues/78#issuecomment-7763605398"
+ },
+ "vm_disc": {
+  "name": "heldout3-data.iso",
+  "sha256": "323cd96ac8a84db9a93cc83dd44e573d8617ee7d10f04ff2c5a1e8823ee51aac"
+ },
+ "counts": {
+  "catalogue_samples": 30,
+  "by_status": {
+   "generated": 23,
+   "failed": 1,
+   "skipped": 6
+  },
+  "included": 23,
+  "unique_sha256": 23
+ },
+ "winzip_incident": "contents variant: three clicks at 13:44-13:45 crashed winzip64.exe (0xc0000005, windows.storage.dll/shcore.dll) without writing an archive; fourth attempt at 14:30 with the same menu succeeded",
+ "results": {
+  "C1": {
+   "catalog": "paper",
+   "implementation": "fix",
+   "git_commit": "e29548428ce53dc2033eccfac44d848c055a00f6",
+   "classifier_sources_sha256": {
+    "classifier.py": "47f2fcb80c816b84d7a7d7d6b83495354f165096076bac6e9813becfb393ad02",
+    "rules.py": "12e551fc1b86d84d44757dc55a0d1217631a19cb21aaa64b5c3128b7f9fc1c98",
+    "extractor.py": "c1a98efd0cefe3235360ee0b1da2d8689104c215df6f370e9a5cc2dc8fb9ba81",
+    "parser.py": "1b07279dd4893913c766bb7ed6c1208c4b792a0bddbf4de3fa8b3d5ac1dfc91f"
+   },
+   "windows_tool_accuracy": {
+    "numerator": 11,
+    "denominator": 17
+   },
+   "os_accuracy_in_catalog": {
+    "numerator": 15,
+    "denominator": 17,
+    "status": "not_met"
+   },
+   "outcomes": {
+    "correct": 11,
+    "wrong": 4,
+    "UNKNOWN": 2,
+    "AMBIGUOUS": 0,
+    "ERROR": 0
+   },
+   "report_sha256": "0d52dbd23bdcef4e3f59521de992ba2acd1208bb8f93ecd8ebc52f5d2f714073"
+  },
+  "C2": {
+   "catalog": "paper",
+   "implementation": "old",
+   "git_commit": "39fffa7c7ea6e2941048e5a7a3f5534f5bfe8e45",
+   "classifier_sources_sha256": {
+    "classifier.py": "e461ad58c269c7825e6550077398f0b0a0d885b81e2ba4995ba7bf26d6e921dc",
+    "rules.py": "81eb22538afcc56bf521bb6a3862b3cf8a284188745378f993818001363a2f9c",
+    "extractor.py": "3974294b742bcdb81222672bee80f115d1193df46490678e0c5f075796a37294",
+    "parser.py": "1b07279dd4893913c766bb7ed6c1208c4b792a0bddbf4de3fa8b3d5ac1dfc91f"
+   },
+   "windows_tool_accuracy": {
+    "numerator": 9,
+    "denominator": 17
+   },
+   "os_accuracy_in_catalog": {
+    "numerator": 15,
+    "denominator": 17,
+    "status": "not_met"
+   },
+   "outcomes": {
+    "correct": 9,
+    "wrong": 4,
+    "UNKNOWN": 2,
+    "AMBIGUOUS": 2,
+    "ERROR": 0
+   },
+   "report_sha256": "48e03b16c0e762c297f5be0400cef2ad8290e974f34e96e6e573e0b108803b48"
+  },
+  "C3": {
+   "catalog": "paper+observed_round2",
+   "implementation": "fix",
+   "git_commit": "e29548428ce53dc2033eccfac44d848c055a00f6",
+   "classifier_sources_sha256": {
+    "classifier.py": "47f2fcb80c816b84d7a7d7d6b83495354f165096076bac6e9813becfb393ad02",
+    "rules.py": "12e551fc1b86d84d44757dc55a0d1217631a19cb21aaa64b5c3128b7f9fc1c98",
+    "extractor.py": "c1a98efd0cefe3235360ee0b1da2d8689104c215df6f370e9a5cc2dc8fb9ba81",
+    "parser.py": "1b07279dd4893913c766bb7ed6c1208c4b792a0bddbf4de3fa8b3d5ac1dfc91f",
+    "observed_rules.py": "d35327de665e7ab387518f6bdcc22b373cd179332673b173aa686a91aee53028"
+   },
+   "windows_tool_accuracy": {
+    "numerator": 17,
+    "denominator": 17
+   },
+   "os_accuracy_in_catalog": {
+    "numerator": 23,
+    "denominator": 23,
+    "status": "insufficient_coverage"
+   },
+   "outcomes": {
+    "correct": 17,
+    "wrong": 0,
+    "UNKNOWN": 0,
+    "AMBIGUOUS": 0,
+    "ERROR": 0
+   },
+   "report_sha256": "de16713cdd26a3c610d6a9d46e63798d66b05893545be2d68d3148a19d8ff53f"
+  },
+  "C4": {
+   "catalog": "paper+observed_round2",
+   "implementation": "old",
+   "git_commit": "39fffa7c7ea6e2941048e5a7a3f5534f5bfe8e45",
+   "classifier_sources_sha256": {
+    "classifier.py": "e461ad58c269c7825e6550077398f0b0a0d885b81e2ba4995ba7bf26d6e921dc",
+    "rules.py": "81eb22538afcc56bf521bb6a3862b3cf8a284188745378f993818001363a2f9c",
+    "extractor.py": "3974294b742bcdb81222672bee80f115d1193df46490678e0c5f075796a37294",
+    "parser.py": "1b07279dd4893913c766bb7ed6c1208c4b792a0bddbf4de3fa8b3d5ac1dfc91f",
+    "observed_rules.py": "d35327de665e7ab387518f6bdcc22b373cd179332673b173aa686a91aee53028"
+   },
+   "windows_tool_accuracy": {
+    "numerator": 17,
+    "denominator": 17
+   },
+   "os_accuracy_in_catalog": {
+    "numerator": 23,
+    "denominator": 23,
+    "status": "insufficient_coverage"
+   },
+   "outcomes": {
+    "correct": 17,
+    "wrong": 0,
+    "UNKNOWN": 0,
+    "AMBIGUOUS": 0,
+    "ERROR": 0
+   },
+   "report_sha256": "50f402684fe39325749214fad58f69e49f36b2dfa5e06d17cbbbdfaeab399ec6"
+  }
+ },
+ "decision": "C1 (11/17) is not worse than C2 (9/17): the fix stays in code (preregistration section 5)",
+ "samples": [
+  {
+   "sha256": "3e3dfe70132b37ff899c9486d389a1771ad8bb33e5087613abbf38d8c4836a78",
+   "run_id": "run-9d1ej085",
+   "tool_id": "7zip",
+   "variant": "contents",
+   "tool_version": "19.00",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "aa0ff89ef2461c7122d233c81ea063e7d1cd3bbadfa0fd4624b73a81b356e052",
+   "run_id": "run-9d1ej085",
+   "tool_id": "7zip",
+   "variant": "folder",
+   "tool_version": "19.00",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "59f6a6f0b56e26b6cab5368c68e77aa4e97788b1bcc7985eaa3731003b8de24e",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "7zip",
+   "variant": "contents",
+   "tool_version": "26.04",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "24f1770edda141723badf42189a8a62d8184633baa4d8546fd52447a98414e39",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "7zip",
+   "variant": "folder",
+   "tool_version": "26.04",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "d04b5958bbe193aa1dc848c0f811431d5cf7a8d4c86dcaac8e7a7e42d0698b78",
+   "run_id": "run-9d1ej085",
+   "tool_id": "bandizip",
+   "variant": "contents",
+   "tool_version": "6.29.0.1",
+   "C1": {
+    "outcome": "UNKNOWN",
+    "predicted": null,
+    "top_candidates": [],
+    "top_score": null
+   },
+   "C2": {
+    "outcome": "UNKNOWN",
+    "predicted": null,
+    "top_candidates": [],
+    "top_score": null
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 1.0
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 1.0
+   }
+  },
+  {
+   "sha256": "ae7568d58c78a67d599606cd763ec3ac2f80c66a26e2db154e7f179e3db4b544",
+   "run_id": "run-9d1ej085",
+   "tool_id": "bandizip",
+   "variant": "folder",
+   "tool_version": "6.29.0.1",
+   "C1": {
+    "outcome": "UNKNOWN",
+    "predicted": null,
+    "top_candidates": [],
+    "top_score": null
+   },
+   "C2": {
+    "outcome": "UNKNOWN",
+    "predicted": null,
+    "top_candidates": [],
+    "top_score": null
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 1.0
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 1.0
+   }
+  },
+  {
+   "sha256": "62ebf7dd20280a11751531660693719c8434f9aa482f6422f6d95154f0e4e69d",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "bandizip",
+   "variant": "contents",
+   "tool_version": "7.47.0.1",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/Bandizip",
+    "top_candidates": [
+     "Windows/Bandizip"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "45428b80693e91c78376f3976a06978eb22958d442028c98bac88f3649804c0b",
+   "run_id": "run-9d1ej085",
+   "tool_id": "compressed_folder",
+   "variant": "contents",
+   "tool_version": "Windows 10.0.19041 (zipfldr.dll)",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "27236c9fc175fbac73718fad7c9814d055ac84ccc12b7e2f8361c4c753431b96",
+   "run_id": "run-9d1ej085",
+   "tool_id": "compressed_folder",
+   "variant": "folder",
+   "tool_version": "Windows 10.0.19041 (zipfldr.dll)",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "beebfa46ac9471eab2eb64e962bce692a9ab415ce1011e132715034774006fed",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "compressed_folder",
+   "variant": "contents",
+   "tool_version": "Windows 10.0.26300 (zipfldr.dll)",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "1775b5b1e188984708846212b7915dd046357761000082dba36342e785a08cc9",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "compressed_folder",
+   "variant": "folder",
+   "tool_version": "Windows 10.0.26300 (zipfldr.dll)",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "d109112d479f12331fde1dc6ff9125eba83c538b07afd47900f04d5a556b8c19",
+   "run_id": "run-9d1ej085",
+   "tool_id": "powershell",
+   "variant": "contents",
+   "tool_version": "PowerShell 5.1.19041.1 / Archive 1.0.1.0",
+   "C1": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   },
+   "C4": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   }
+  },
+  {
+   "sha256": "b5b46cd3f97e9ab406de8c56dcdc211aaaa0ac5d2ce50471b394fd031eb281fb",
+   "run_id": "run-9d1ej085",
+   "tool_id": "powershell",
+   "variant": "folder",
+   "tool_version": "PowerShell 5.1.19041.1 / Archive 1.0.1.0",
+   "C1": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   },
+   "C4": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   }
+  },
+  {
+   "sha256": "cc3a6247d6a6c172c4f8558d17522bed326203c0a1cc7d5c9f27efa9649dc37d",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "powershell",
+   "variant": "contents",
+   "tool_version": "PowerShell 5.1.26100.9818 / Archive 1.0.1.0",
+   "C1": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   },
+   "C4": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   }
+  },
+  {
+   "sha256": "5d1fc02bf1b98cc537b92dea53cc223a406219f6645ba34b6067988edcc820b3",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "powershell",
+   "variant": "folder",
+   "tool_version": "PowerShell 5.1.26100.9818 / Archive 1.0.1.0",
+   "C1": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   },
+   "C4": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.881111
+   }
+  },
+  {
+   "sha256": "55f2db66bb576db3ea0898877eb44fdfe2138af1ae1650c591365e839ae6aa18",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "powershell7",
+   "variant": "contents",
+   "tool_version": "PowerShell 7.6.11 / Archive 1.2.7",
+   "C1": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.908333
+   },
+   "C4": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.908333
+   }
+  },
+  {
+   "sha256": "757d9478f6c0020920d26fb6a55a4d3cddfd746889669192478755c204123316",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "powershell7",
+   "variant": "folder",
+   "tool_version": "PowerShell 7.6.11 / Archive 1.2.7",
+   "C1": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C2": {
+    "outcome": "false_attribution",
+    "predicted": "Windows/Compressed folder",
+    "top_candidates": [
+     "Windows/Compressed folder"
+    ],
+    "top_score": 1.0
+   },
+   "C3": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.908333
+   },
+   "C4": {
+    "outcome": "observed_profile_correct",
+    "predicted": "Windows/PowerShell Compress-Archive",
+    "top_candidates": [
+     "Windows/PowerShell Compress-Archive"
+    ],
+    "top_score": 0.908333
+   }
+  },
+  {
+   "sha256": "5efede9c81ac54830b904d9c34093a69cc9b7a98b2fd9e40075226f560bc824b",
+   "run_id": "run-9d1ej085",
+   "tool_id": "winrar",
+   "variant": "contents",
+   "tool_version": "5.91.0",
+   "C1": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "0c46148eb229dc1ac18b1534bf745734ca157103f0b9958f0910a148625ce112",
+   "run_id": "run-9d1ej085",
+   "tool_id": "winrar",
+   "variant": "folder",
+   "tool_version": "5.91.0",
+   "C1": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "f01f0dc2a98650b6162315ab5baaebe855291f2c6bcfe5e0d4a9d4414a88f417",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "winrar",
+   "variant": "contents",
+   "tool_version": "6.23.0",
+   "C1": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "4645bd7106dc6ba9e9df83744dcaec339f1658c4cfa9527509b01185b3eb5d98",
+   "run_id": "run-hfnxe83i",
+   "tool_id": "winrar",
+   "variant": "folder",
+   "tool_version": "6.23.0",
+   "C1": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "wrong",
+    "predicted": "Windows/7-Zip",
+    "top_candidates": [
+     "Windows/7-Zip"
+    ],
+    "top_score": 0.99
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/WinRAR",
+    "top_candidates": [
+     "Windows/WinRAR"
+    ],
+    "top_score": 0.99
+   }
+  },
+  {
+   "sha256": "c17160ff40c247816d2b56f576900ba3f1fc30d0c877b3d8d0d220502da964ac",
+   "run_id": "run-preazo5l",
+   "tool_id": "winzip",
+   "variant": "contents",
+   "tool_version": "WinZip 29.0 (29.0.16416); winzip64.exe 76.9 (358)",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/WinZip",
+    "top_candidates": [
+     "Windows/WinZip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "AMBIGUOUS",
+    "predicted": null,
+    "top_candidates": [
+     "Windows/7-Zip",
+     "Windows/WinZip"
+    ],
+    "top_score": 0.80625
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/WinZip",
+    "top_candidates": [
+     "Windows/WinZip"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/WinZip",
+    "top_candidates": [
+     "Windows/WinZip"
+    ],
+    "top_score": 0.881111
+   }
+  },
+  {
+   "sha256": "b9d73cf403dea4828631c4dc60169f01594cf624f0f32e39064b8f34e585c845",
+   "run_id": "run-thlf_k38",
+   "tool_id": "winzip",
+   "variant": "folder",
+   "tool_version": "WinZip 29.0 (29.0.16416); winzip64.exe 76.9 (358)",
+   "C1": {
+    "outcome": "correct",
+    "predicted": "Windows/WinZip",
+    "top_candidates": [
+     "Windows/WinZip"
+    ],
+    "top_score": 0.99
+   },
+   "C2": {
+    "outcome": "AMBIGUOUS",
+    "predicted": null,
+    "top_candidates": [
+     "Windows/7-Zip",
+     "Windows/WinZip"
+    ],
+    "top_score": 0.80625
+   },
+   "C3": {
+    "outcome": "correct",
+    "predicted": "Windows/WinZip",
+    "top_candidates": [
+     "Windows/WinZip"
+    ],
+    "top_score": 0.99
+   },
+   "C4": {
+    "outcome": "correct",
+    "predicted": "Windows/WinZip",
+    "top_candidates": [
+     "Windows/WinZip"
+    ],
+    "top_score": 0.881111
+   }
+  }
+ ]
+}

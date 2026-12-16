@@ -69,6 +69,9 @@ class FingerprintRule:
     # Algorithm 3 signal names this profile does not score (neither + nor -). Empty for every
     # paper rule; set only where measurements show a version-dependent signal (amendment 2.1).
     unscored_subsidiary: Tuple[str, ...] = ()
+    # Table 6 "EN: none; KR: 0x7075" (#78): the *_unicode extra-field variant is expected only
+    # when a non-ASCII name is stored in the legacy code page (UTF-8 flag, bit 11, clear).
+    unicode_variant_requires_legacy_encoding: bool = False
 
 
 # ==============================================================================
@@ -79,6 +82,7 @@ RULES_WINDOWS_WINRAR = FingerprintRule(
     target_os="Windows",
     application="WinRAR",
     host_os_code=HostOS.MSDOS_WINDOWS,
+    unicode_variant_requires_legacy_encoding=True,
     data_descriptor_required=False,
     local_extra_ids=(),
     central_extra_ids=(EXTRA_HEADER_NTFS,),
@@ -97,6 +101,7 @@ RULES_WINDOWS_WINZIP = FingerprintRule(
     target_os="Windows",
     application="WinZip",
     host_os_code=HostOS.MSDOS_WINDOWS,
+    unicode_variant_requires_legacy_encoding=True,
     data_descriptor_required=False,
     local_extra_ids=(),
     central_extra_ids=(EXTRA_HEADER_NTFS,),

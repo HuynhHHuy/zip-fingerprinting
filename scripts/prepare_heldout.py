@@ -165,6 +165,56 @@ def _round2_files() -> Dict[str, bytes]:
     }
 
 
+# --------------------------------------------------------------------------- #78 (round B2)
+
+ZIP_TIME_3 = (2026, 12, 10, 12, 0, 0)
+
+
+def _memo_2028() -> bytes:
+    lines = [
+        f"Memo 2028 line {i:03d}: unicode-variant held-out fixture, "
+        f"tally {(i * 7919) % 65521:05d}."
+        for i in range(80)
+    ]
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _ledger_tsv() -> bytes:
+    rows = ["entry\tbranch\tunits\tremark"]
+    rows += [
+        f"e{i:02d}\tbranch-{chr(75 + i % 7)}\t{(i * 61) % 89}\tround three line {i}"
+        for i in range(1, 33)
+    ]
+    return ("\n".join(rows) + "\n").encode("ascii")
+
+
+def _pack_zip() -> bytes:
+    """Nested ZIP of #78: Python's zipfile, method 8 with level-0 (stored) deflate blocks."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        info = zipfile.ZipInfo("pack-readme.txt", date_time=ZIP_TIME_3)
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.create_system = 0
+        info.create_version = 20
+        info.extract_version = 20
+        info.external_attr = 0x20
+        archive.writestr(info, b"Round-three nested ZIP fixture.\n" * 24, compresslevel=0)
+    return buffer.getvalue()
+
+
+def _round3_files() -> Dict[str, bytes]:
+    return {
+        "memo-2028.txt": _memo_2028(),
+        "assets/ledger.tsv": _ledger_tsv(),
+        "assets/plot.png": _png(seed=20261210),
+        "archive/pack.zip": _pack_zip(),
+        unicodedata.normalize("NFC", "ghi-chú-kiểm-tra.txt"): (
+            "Ghi chú kiểm tra vòng ba\n".encode("utf-8")
+        ),
+        unicodedata.normalize("NFC", "검증-메모.txt"): "세 번째 검증 메모\n".encode("utf-8"),
+    }
+
+
 @dataclass(frozen=True)
 class TreeSet:
     """One frozen source tree: its name is also the top folder and the catalogue ``set``."""
@@ -206,6 +256,25 @@ TREE_SETS: Dict[str, TreeSet] = {
         description=(
             "Deterministic held-out source tree of #22 round 2 (#74), frozen in section 4.1 of "
             "docs/research/eval-002-round2-preregistration.md; synthetic, no personal data."
+        ),
+        ascii_note=(
+            " ASCII-only variant (round-1 amendment 2.2): the Vietnamese and Korean files are "
+            "omitted for Compressed folder."
+        ),
+    ),
+    "heldout3": TreeSet(
+        name="heldout3",
+        # 2026-12-10 12:00:00.1234567 UTC: not a whole second, so the 0x000A nanosecond
+        # signal is measurable (pre-registration of #78, section 3.1).
+        fixed_ns=1796904000123456700,
+        timestamp_utc="2026-12-10T12:00:00.1234567Z",
+        zip_timestamp="2026-12-10T12:00:00 (DOS, no timezone)",
+        files=_round3_files,
+        empty_dirs=("assets/void",),
+        description=(
+            "Deterministic held-out source tree of #78, frozen in section 3.1 of "
+            "docs/research/eval-002-b2-unicode-variant-preregistration.md; synthetic, no "
+            "personal data."
         ),
         ascii_note=(
             " ASCII-only variant (round-1 amendment 2.2): the Vietnamese and Korean files are "
@@ -327,7 +396,7 @@ def main() -> int:
         dest="tree_set",
         choices=sorted(TREE_SETS),
         default=DEFAULT_SET,
-        help="tree set: heldout (round 1, default) or heldout2 (round 2, #74)",
+        help="tree set: heldout (round 1, default), heldout2 (round 2, #74) or heldout3 (#78)",
     )
     args = parser.parse_args()
     try:

@@ -588,7 +588,7 @@ def test_round1_and_round2_runs_are_never_mixed(tmp_path, fake_zip):
 
 def test_unknown_tree_set_is_refused_before_any_write(tmp_path, fake_zip):
     with pytest.raises(ValueError):
-        run_fake(tmp_path / "data", tree_set="heldout3")
+        run_fake(tmp_path / "data", tree_set="heldout4")
     assert not (tmp_path / "data").exists()
 
 
@@ -649,3 +649,17 @@ def test_cli_set_flag_for_merge(tmp_path, fake_zip):
         text=True,
     )
     assert refused.returncode != 0 and "Not a held-out run" in refused.stderr
+
+
+# ------------------------------------------------------------- #78: tree set "heldout3"
+B2_PREREGISTRATION = "docs/research/eval-002-b2-unicode-variant-preregistration.md"
+
+
+def test_heldout3_run_uses_its_tree_and_the_b2_preregistration(tmp_path, fake_zip):
+    report = run_fake(tmp_path, tree_set="heldout3")
+    assert report["summary"] == {"generated": 2, "skipped": 0, "failed": 0}
+    assert report["set"] == "heldout3" and report["preregistration"] == B2_PREREGISTRATION
+    assert report["metadata_path"].startswith("heldout3/run-")
+    by_variant = {row["variant"]: row for row in report["samples"]}
+    contents = {row["name"] for row in by_variant["contents"]["validation"]["files"]}
+    assert "memo-2028.txt" in contents and "archive/pack.zip" in contents

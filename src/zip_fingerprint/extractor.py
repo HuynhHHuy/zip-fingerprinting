@@ -201,6 +201,9 @@ class StructuralFeatureExtractor:
             encoding = "UTF-8"
         else:
             encoding = "DEFAULT"
+        # A non-ASCII name without the UTF-8 flag is in the legacy code page (CP949 on Korean
+        # Windows); Table 6 ties the WinRAR/WinZip 0x7075 variant to it (#78).
+        legacy_names = any(not c.gp_bit_flag & 0x0800 and not c.file_name.isascii() for c in cdhs)
 
         # 4. Nanosecond pattern from NTFS 0x000A
         nano_pattern = self._determine_nanosecond_pattern(cdhs, lfhs)
@@ -225,6 +228,7 @@ class StructuralFeatureExtractor:
             "has_macosx_folder": has_macosx,
             "unicode_normalization": unicode_norm,
             "filename_encoding": encoding,
+            "legacy_encoded_non_ascii_names": legacy_names,
             "root_folder_header_exists": root_folder_exists,
             "empty_folder_headers_exist": empty_folder_exists,
             "uid": uid,

@@ -210,6 +210,8 @@ class AutomatedClassifier:
             # non-ASCII names. Missing 0x7075 then favors Windows 7-Zip, but
             # this target-dependent signal must not manufacture a HIGH match.
             has_variant = bool(rule.local_extra_ids_unicode or rule.central_extra_ids_unicode)
+            if rule.unicode_variant_requires_legacy_encoding:
+                has_variant = has_variant and sub.get("legacy_encoded_non_ascii_names") is True
             local_ids = rule.local_extra_ids_unicode if has_variant else rule.local_extra_ids
             central_ids = rule.central_extra_ids_unicode if has_variant else rule.central_extra_ids
             observed_fields = (
