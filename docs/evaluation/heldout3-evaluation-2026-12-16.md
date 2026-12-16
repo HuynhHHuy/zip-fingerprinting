@@ -96,14 +96,22 @@ Mỗi cấu hình chạy **một lần**, với
 - WinZip là thao tác GUI bằng tay, một lần cho mỗi biến thể; có ảnh chụp, không có ảnh hộp About.
 - Mẫu nano giây `fff0000` được tính cho cả archive nếu **một** entry có phần lẻ tròn mili-giây. Trên
   cây này mọi tệp có cùng mtime nên không ảnh hưởng, nhưng với tệp thật thì tín hiệu này dễ cho kết
-  quả sai. Phát hiện sau khi đã đăng ký, chưa sửa (mục 5).
+  quả sai. Phát hiện sau khi đã đăng ký; đã sửa sau đánh giá## 5. Cập nhật sau đánh giá (16/12/2026)
 
-## 5. Việc tiếp theo
+Các việc mà bản đầu của báo cáo ghi là "tiếp theo" đã xong. Không việc nào chạy lại đánh giá trên
+`heldout3`, nên số liệu ở trên giữ nguyên.
 
-- Đóng #78 sau khi kết quả này được công bố, như điểm dừng đã đăng ký.
-- Merge `fix/parser-eocd-ooxml` (EOCD giả, `app.xml` hỏng, ZIP64): đầu ra trên 137 mẫu phát triển
+- **#78 đã đóng** sau khi kết quả được
+  [công bố](https://github.com/HuynhHHuy/zip-fingerprinting/issues/78#issuecomment-7763698512), như
+  điểm dừng đã đăng ký.
+- **EOCD giả, `app.xml` hỏng, ZIP64:** merge qua
+  [#81](https://github.com/HuynhHHuy/zip-fingerprinting/pull/81). Đầu ra trên 137 mẫu phát triển
   không đổi.
-- Sửa cách tính mẫu nano giây (chỉ gán `fff0000` khi mọi entry có phần lẻ đều tròn mili-giây), kèm
-  một lần chạy lại trên tập phát triển và ghi lại kết quả.
+- **Mẫu nano giây:** merge qua [#82](https://github.com/HuynhHHuy/zip-fingerprinting/pull/82). Giờ
+  một mtime đủ độ chính xác 100 ns là đủ để gán `fffffff`; `fff0000` chỉ còn khi mọi phần lẻ đều tròn
+  mili-giây. Chạy lại trên 137 mẫu phát triển: đầu ra không đổi. `heldout3` không bị ảnh hưởng vì
+  mọi mtime ở đó đều là `.1234567`.
+
+ kết quả.
 
 Bằng chứng: [`evidence/heldout3-evaluation-2026-12-16.json`](evidence/heldout3-evaluation-2026-12-16.json).
